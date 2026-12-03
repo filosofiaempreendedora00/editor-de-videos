@@ -9,7 +9,7 @@ Fluxo:
      música. Funciona igual no ensaio e na gravação real (as frases são achadas na fala com tolerância).
 
 Plano (`roteiros/edicao/<code>.json`, ativos em `roteiros/edicao/<code>/`):
-  {"musica": {"file": "lib:<slug>", "vol": 0.12},
+  {"musica": {"file": "lib:<slug>", "vol": 0.0166},   # o nível dele desde o V023 (10/11)
    "config": {...},                       # opcional
    "overlays": [{"type": "media", "layout": "viral", "file": "x.mp4", "em": "trecho do roteiro", "ate": "outro",
                  "click": true, ...demais campos do overlay}, ...]}
@@ -701,7 +701,7 @@ def aplicar(pid, code, plano=None):
             # (vale também quando a faixa do plano TROCA — V015 02/11, trocando a do Epicteto por outra do Hall da fama)
             old = next((c for c in (pp.get("music") or []) if c.get("file") == m["file"]), None) or next(
                 (c for c in (pp.get("music") or []) if c.get("id") == "plano"), None)
-            vol = old["vol"] if old and old.get("vol") is not None else m.get("vol", 0.12)
+            vol = old["vol"] if old and old.get("vol") is not None else m.get("vol", 0.0166)
             pp["music"] = [{"id": "plano", "file": m["file"], "title": m.get("title", m["file"]), "start": 0, "in": m.get("in", 0),
                             "dur": 9999, "vol": vol, "fade": 1.5}]
     update(pid, f)

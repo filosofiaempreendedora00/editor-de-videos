@@ -7,6 +7,7 @@ você opera o editor pela linha de comando abaixo — não edite `project.json` 
 ## Comandos (sempre a partir da raiz do repo)
 
 ```
+.venv/bin/python -m app.cli gravacao V0NN [arquivo]      # GRAVAÇÃO REAL chegou: projeto do bruto do Drive, ligado + fundo padrão
 .venv/bin/python -m app.cli projetos                     # lista projetos (id, status, duração, nome)
 .venv/bin/python -m app.cli ver <id>                     # transcrição com índices [i]palavra + inserções + config
 .venv/bin/python -m app.cli plano <id> regras            # plano automático grátis (cortes + inserções)
@@ -51,22 +52,36 @@ reserva o meio, `.top-c`) e `scrollbar-gutter: stable` (a barra de rolagem não 
 Referências moram dentro da Edição (link "📌 Referências" ao lado dos projetos). Formatos e a etiqueta do "cérebro"
 saíram do menu (a tela de Formatos segue em `#formatos`). Não ponha outros itens nesse menu.
 
+GOSTO DE INTERFACE (repetido em 7 pedidos de outubro — vale para toda tela nova): limpa, nada poluído ("achei muito
+poluído"), instruções escondidas atrás de um ⓘ; fundo claro com respiro, nada grudado nas bordas ou no topo ("ficou tudo
+grudado nas extremidades da tela"); nada cortado/esmagado, texto sempre legível; clique simples em vez de duplo; painéis
+recolhidos por padrão. Teste no navegador (desktop e 375×812) antes de dizer que ficou pronto.
+
 ## Fluxo padrão quando o usuário pede uma edição
+
+**GRAVAÇÃO CRUA (MP4/MOV) de um roteiro = skill `gravacao-nova`** (`.claude/skills/gravacao-nova/SKILL.md`): o passo a
+passo da leva de 5 vídeos de 10/11 (V017, V020–V023 — "beiraram a perfeição", o PADRÃO-OURO atual), começando por
+`gravacao V0NN` e terminando com o vídeo no editor, auditado e revisado quadro a quadro, SEM exportar. Regras de
+edição = skill `editar-video` (quando duas regras brigam, vale a mais nova; os valores atuais estão na gravacao-nova).
+Exportar/entregar só quando ele aprovar. O fluxo abaixo é o antigo, para vídeo avulso sem roteiro:
 
 1. `ver <id>` para ler o roteiro inteiro. **Revise a transcrição primeiro**: o reconhecimento de voz erra palavras
    de som parecido ("que eu creio de IA" → "criei"); palavras marcadas com `(?)` têm baixa confiança.
    Corrija com `texto <id> <i0> <i1> "texto"` ou no campo `fixes` do `plano.json`. Nomes/marcas novos:
    `vocabulario "Nome"` (melhora as próximas transcrições).
 2. Monte o plano seguindo a skill **editar-video** (`.claude/skills/editar-video/SKILL.md` — o "padrão Roberto",
-   com tudo o que foi aprovado no V001; referência viva: projeto `5cdb9b27b3`):
+   com tudo o que foi aprovado; padrão-ouro = a leva V017/V020–V023 de 10/11, tabela na skill gravacao-nova):
    escreva `projects/<id>/plano.json` no esquema de `para_claude_code.md` (rode `pedido-claude-code` para gerá-lo)
    e aplique com `aplicar-plano`. Ou faça ajustes pontuais com `cortar`/`inserir`/`config`.
 3. `preencher <id>` para buscar os materiais dos B-rolls.
 4. `amostra <id> 15` e **abra a folha de quadros com Read**. Revise: texto cortado? Elementos sobrepostos?
    Legenda tampando algo? Material errado? Corrija e gere outra amostra.
-5. `exportar <id>` e diga ao usuário onde está o arquivo.
+5. `auditar <id>` (0 ✗) e avise que está no editor; `exportar <id>` só quando ele pedir/aprovar.
 
 ## Envio com vários arquivos
+
+GLOSSÁRIO DO DITADO (ele fala por voz): "fundo verde" = trocar o fundo com o recorte dele (`fundo`), NÃO a tela verde de
+print; "Hulk" = hook/gancho; "cloud"/"Cláudia" = Claude.
 
 Na tela inicial o usuário arrasta a gravação principal + arquivos de apoio e clica **Editar**. Várias gravações são
 juntadas em ordem natural de nome de arquivo (IMG_2 < IMG_10) num `source.mp4` (lista original em `project.takes`).
@@ -83,10 +98,10 @@ Todas ancoradas em palavras (`w0`..`w1` = índices da transcrição); acompanham
 | `text` | `text`, `style`: `title` / `keyword` / `lower` | título no topo / palavra gigante no centro / faixa de nome |
 | `media` | `file` (em assets/) ou `query`+`source` (pendente), `layout`: `full`/`card`/`card3d`/`pip` | B-roll, print, foto |
 | `motion` | `template`, `params` | lettering, icone, lista, contador, comparacao, card3d, carrossel3d (ver `app/brain.py`) |
-| `sfx` | `sfx` (nome do CATALOG em app/sfx.py, ex.: whoosh_ar_in, snap_suave, thump_curto, click_classico), `offset` | efeito sonoro no início de w0 |
+| `sfx` | `sfx` (nome do CATALOG em app/sfx.py, ex.: click_classico, camera_mirrorless, caixa_registradora, papel_slide — nunca whoosh/vento/riser), `offset` | efeito sonoro no início de w0 |
 | `zoom` | `scale` opcional | punch-in de ênfase |
 | `flash` | — | flash branco de transição |
-| `emphasis` | `key` (palavra dourada), `variant`: `bigend`/`stack` | FRASE DE DESTAQUE: a legenda do trecho vira tipografia grande em linhas, palavra-chave enorme e dourada |
+| `emphasis` | `key` (palavra dourada), `variant`: `bigend`/`stack`, `teclas: true` (só se ele pedir: som de máquina por letra, no ritmo da revelação) | FRASE DE DESTAQUE: a legenda do trecho vira tipografia grande em linhas, palavra-chave enorme e dourada |
 | `behind` | `text` (+ `big: true`, `sup`) | texto gigante ATRÁS da pessoa (recorte de fundo); `big` = NÚMERO GIGANTE atrás dele (ref. instagram.com/p/Deu3Na-j-fn; V011): PNG creme (`app/bignum.py`) entra da esquerda e sai pela direita com desfoque de movimento horizontal (3 fases, igual na prévia), o seguinte EMPURRA o anterior ("5 mil" → "50 mil"); topo logo abaixo da barra do Reels, a parte de baixo some atrás da cabeça (recorte `fg_alpha`/`mask_fg`); `sup: "mil"` = 50ᵐⁱˡ; layout (V011 02/11): `cap`/`top` (algarismo sozinho GRANDE: cap 0.52), `under: "mil"` + `under_spread` + `under_top` = número em cima e a unidade MAIÚSCULA embaixo com as letras dos dois lados da cabeça; termina seco num corte. PREFERÊNCIA DELE (V015 02/11): o número gigante SEMPRE vem de BAIXO (`enter: "up"`) — use em todo número novo. Imagem no render SEMPRE via `lazy()` (movie=): como `-i -loop 1` o ffmpeg 7 travava no fim. `amostra` com limite cortando um B-roll no meio também trava: pare antes dele |
 | `perspective` | `side`: left/right | a pessoa num plano 3D inclinado |
 | `legenda` | `y` (0..1) | só no plano: a legenda comum daquele trecho muda de altura (ex.: acima da cabeça, "pra dar um tchan") |
@@ -103,7 +118,8 @@ Todas ancoradas em palavras (`w0`..`w1` = índices da transcrição); acompanham
   juntas, sempre legíveis. Na dúvida, desça e compacte. Valide na folha de quadros antes de entregar.
 
 - Legenda padrão `captions: clean`: Montserrat Alternates, branca, minúsculas (`caption_case: lower`, siglas ficam
-  maiúsculas), 2–3 palavras, na altura de ~62% da tela — como a referência "está rolando".
+  maiúsculas), 2–3 palavras; tamanho 4,4% da altura e centro em 72% (`render.CAP_SIZE, CAP_Y`; pedido de 18/10: um pouco
+  menor e no terço de baixo, longe da boca — os ~62%/5% antigos saíram).
 - NOMES PRÓPRIOS mantêm a maiúscula mesmo com `caption_case: lower`: tudo que está no vocabulário (Turbo, Terry Crews,
   Old Spice…) e toda palavra que o usuário corrigir começando com maiúscula (vira vocabulário sozinha). Novo nome →
   `vocabulario "Nome"`. AUTOMÁTICO (02/11, "você falha muito nisso"): palavra com maiúscula no MEIO da frase (a
@@ -112,8 +128,9 @@ Todas ancoradas em palavras (`w0`..`w1` = índices da transcrição); acompanham
   Destaques que ele marca no ROTEIRO com Ctrl+B (`**trecho**`): `destaques-roteiro <id> [V0NN]` (automático no
   `aplicar-plano` e ao ligar roteiro ↔ projeto) — `roteiros.apply_highlights`, marca `hl: "roteiro"`.
 - ~85–90% do vídeo fica com essa legenda limpa. Os ~10–15% mais fortes (tese, número marcante, revelação, frase de
-  efeito) viram `emphasis`: linhas de tamanhos diferentes, palavra-chave enorme em dourado amarronzado
-  (`accent`, padrão `#C29A5B`). Nunca cursiva, nunca rosa. Não use dois destaques seguidos.
+  efeito) viram `emphasis`: linhas de tamanhos diferentes, palavra-chave enorme em DOURADO KRONOS
+  (`accent` `#E0BB6A`, o único dourado; o `#C29A5B` antigo saiu). Nunca cursiva, nunca rosa. Não use dois destaques
+  seguidos (exceção: pergunta com duas metades, skill editar-video §19). Na gravação real: 2–4 por vídeo, ≤ 7 palavras.
 
 Configurações úteis (`config`): `speed` (1.0, 1.1, 1.2… — acelera sem distorcer a voz), `format` (original, 9:16, 1:1, 16:9), `look` (none, cinema, quente, frio,
 vivido, pb, vintage), `transition` (cut, zoom, fade), `captions` (clean, pop, classic, none), `caption_case`
@@ -126,8 +143,9 @@ vivido, pb, vintage), `transition` (cut, zoom, fade), `captions` (clean, pop, cl
 `app/background.py`: recorte você + cadeira (U²-Net local, `mask_fg.mp4`, ~0,15 s/quadro na 1ª vez), foto REAL de
 cenário (Wikimedia, crédito no .creditos.txt) desfocada como lente de celular, cor puxada para a luz do rosto,
 vinheta e granulação; entra ANTES dos cortes/zooms (o fundo aproxima junto). A prévia do editor vira
-`preview_bg.mp4`. Padrão = "biblioteca" (Long Room). Próximos passos: bordas de cabelo (matting de vídeo) e
-acompanhar o balanço da câmera.
+`preview_bg.mp4`. PADRÃO ATUAL (10/11, "praticamente irreconhecível"): `file:fundo_escritorio.jpg` (escritório claro
+com janela, `backgrounds/`, copiado sozinho para assets/), `bg_blur` 7, `smooth_zoom` off, recorte HQ do vídeo inteiro
+(`recorte-hq` → `fundo`) — a biblioteca (Long Room/Chatsworth) ficou "forçada". O `gravacao V0NN` já deixa tudo pronto.
 
 ## Aprendizados das referências (aplicados sozinhos em vídeo novo)
 
@@ -141,11 +159,13 @@ acompanhar o balanço da câmera.
 ## B-roll "modelo viral", emoji 3D e faixa de cima
 
 - `media` com `layout: "viral"`: fundo ônix, o vídeo/foto num quadro quadrado de cantos arredondados no centro, a
-  legenda cai dentro do quadro; enquadra a parte de cima do vídeo (deixa de fora legendas que o creator já tinha).
+  legenda fica logo ABAIXO do quadro, 100% das vezes (18/10; `timeline.viral_geom`); enquadra a parte de cima do vídeo
+  (deixa de fora legendas que o creator já tinha).
   Vídeos de apoio são sempre MUDOS. `clip_start` = de onde o vídeo começa. `chain: true` = sequência emendada (cada um
   fica até o próximo começar — ex.: "camisetas, suplementos, produtos de beleza"), com clique a cada troca.
 - `motion` `emoji3d` (params icon/x/y/size) + `min_dur: 1.8`: emoji com espessura, giro 3D, brilho, partículas; som
-  `whoosh_ar_in` + `pop_seco` (offset 0,34). Posicione ao lado da cabeça (x≈0.74, y≈0.2), nunca sobre o rosto.
+  `pop_seco` (offset 0,34) — o `whoosh_ar_in` antigo saiu: desde 03/11 NUNCA vento/whoosh/riser. Posicione ao lado da
+  cabeça (x≈0.74, y≈0.2), nunca sobre o rosto.
 - `motion` `emojifun` (params icon, mode `slide`|`drop`|`peek`, x, y, size): emoji ENGRAÇADO "meia-bomba" — `slide` vem da
   esquerda, fica mole balançando acima da cabeça e sai pela direita; `drop` (preferido ao `peek`) desce do teto com o cabinho verde para baixo, balança como pêndulo e é puxada de volta
   (use `min_dur` ≥ 3,4); `peek` só a cabecinha surge de baixo (o usuário não gostou). Sem
@@ -155,7 +175,8 @@ acompanhar o balanço da câmera.
   cima da cabeça e cada um sai pelo seu lado. `emojifun` `pour` v2: saleiro GRANDE entra de lado, deita a 90°,
   balança despejando sal até o pé do vídeo, fica em pé e sai pela direita. `drop` + `exit: "up"`: recolhe direto
   (sem a descidinha antes de sair). Prints com dados de cliente: `prints_soma.hide` borra R$, marca/@/link e nomes.
-- Durante um motion de tela inteira com `hide_captions` (ex.: AIDA), a legenda que entra desce para 85% da altura.
+- Durante um motion de tela inteira com `hide_captions` (ex.: AIDA), a legenda que entra desce para 75% da altura
+  (`CAP_MAX_SOBRE`; os 85% antigos caíam fora da zona segura do Reels).
 - Na tela verde: você colado no canto (um pouco para fora embaixo e na lateral, sem fresta clara); destaques ficam
   embaixo à direita, ao seu lado, num bloco só com painel sépia; dá para pôr a luz (`transition` leak) no corte de
   entrada — sem som.
@@ -182,7 +203,8 @@ acompanhar o balanço da câmera.
   em versalete revelada por cortina, depois o acrônimo espaçado subindo de uma máscara sobre um fio dourado.
   Motions devem ser sóbrios e elegantes: sem quiques, badges 3D, brilhos ou halos. Use `hide_captions: true`.
 - TÓPICOS: toda enumeração na fala vira `motion` `bullets` automático (itens sincronizados por `w`, legenda comum
-  escondida no trecho) — pedido do usuário, vale mesmo com inserções em pausa.
+  escondida no trecho) — pedido do usuário, vale mesmo com inserções em pausa. Refinamento (18/10): exemplos
+  CONCRETOS ganham um ativo por exemplo (emendados com clique); a lista animada fica só para conceitos sem imagem.
 - Itens de motion com `"w"` ganham `"t"` (s desde o início da animação) no compute — sincronia com a fala; `"off"` (s) empurra o item quando a palavra da transcrição veio grudada. `cliches` também mostra o PEDIDO do usuário (`who`, `mark: "gold"`, item `type`) e um `emoji`; som de teclado/mostrador automático em `cliches`, `maquina` e `tempo` (também na faixa da tela dividida).
 - B-roll em tela cheia (`layout: full`) para a 1ª citação forte de um tema (ex.: "criativos feitos por creators").
 - Na timeline, B-roll (coral), animações (roxo) e tela verde (verde) ficam na faixa de cima, arrastáveis.
@@ -229,15 +251,17 @@ automática sai quando o plano já tem uma ali; de ele para a tela dividida = lu
 ## Formato dos ativos (regra dele, vale para TODO vídeo — revisado em 18/10)
 
 - Tela cheia (`full`) só com ativo VERTICAL (ou horizontal HD com `crop_ok` e `fx` conferido). Foto quase quadrada ou
-  horizontal → `viral` (tvzinha na proporção dela, nunca cortada); vídeo horizontal → `meio`. Prefira VÍDEO a foto;
+  horizontal → `meio` com o corte conferido (desde 14/11 a dividida predomina; `viral` = tvzinha só para o pontual,
+  na proporção dela, nunca cortada); vídeo horizontal → `meio`. Prefira VÍDEO a foto;
   toda foto tem zoom in lento (render e prévia).
 - Tela dividida = SÓ o `meio` 45/55 (o `topo` com a cabeça invadindo foi abolido: cabeça fantasma): o ativo PREENCHE a
   faixa de cima (sem blur em cima/embaixo — o desfoque é só a linha da divisa), recortado do lado sem importância
-  (`fx` 0..1); ele embaixo; legenda logo ACIMA da divisa na caixinha sépia (no terço de baixo caía na boca dele).
+  (`fx` 0..1); ele embaixo; legenda logo ACIMA da divisa, branca SEM caixa, com sombra forte (`strong`; a caixinha
+  sépia saiu em 22/10: "só branca, com contraste, sem background") — no terço de baixo caía na boca dele.
   `duo` = dois ativos (legenda normal). `tv` = TV de verdade numa sala (`backgrounds/tv_sala.mp4`, Mixkit 9612).
 - NUNCA ele "solo" entre B-rolls/divididas (`SOLO_MIN_W`, timeline estende o ativo até o próximo); troca entre
   B-rolls de tela cheia/tvzinha leva desfoque rápido; vídeo de apoio segura o PLANO escolhido (`shot_end`).
-- Frase de destaque ≤ 10 palavras (aplicar-edicao encurta terminando na palavra-chave); com plano de edição, os
+- Frase de destaque ≤ 7 palavras (`EMPH_MAX`; aplicar-edicao encurta terminando na palavra-chave); com plano de edição, os
   "tópicos" automáticos saem (o plano decide o que é lista; lista = estilo AIDA `acronimo` com `final: false`).
 - Apresentador nunca dentro da tvzinha. Procure B-roll vertical primeiro.
 - TELA DIVIDIDA PREDOMINA (14/11, V022: "tvzinha só em coisas mais pontuais, pois eu falando retém as pessoas"): todo
@@ -250,7 +274,7 @@ automática sai quando o plano já tem uma ali; de ele para a tela dividida = lu
 Overlay `{"type":"greenscreen","file":<imagem em assets>,"w0","w1","corner":"bl|br","size":0.52}`. O print ocupa a tela
 (rola devagar se for comprido) e você entra RECORTADO (mask_fg, com microfone/cadeira) no canto de baixo; legendas
 continuam (o print vai de ponta a ponta e termina colado no pé da tela; você fica PARADO no canto, sem zoom, e a tela
-verde começa exatamente numa troca de plano) — SUBINDO para ~47% (acima da sua cabeça recortada) com caixinha sépia (legível no print branco); frases
+verde começa exatamente numa troca de plano) — SUBINDO para ~47% (acima da sua cabeça recortada), branca sem caixa com sombra forte (`strong`, regra de 22/10); frases
 de destaque também sobem (`timeline._lift_over_greenscreen`). AUTOMÁTICO: ao processar um vídeo com prints de apoio, `greenscreen.auto_detect` lê o print (OCR Apple
 Vision local, app/ocr.py) e acha o trecho em que a fala bate com o texto. `greenscreen.enrich` completa SOZINHO
 (detecção, editor e `tela-verde`): print com R$/participantes borrados (cópia `_oculto`), luz `leak` no corte de entrada
@@ -284,8 +308,9 @@ barra verde de cima (puxar as pontas = duração). Ao aplicar, o editor recorta 
   planos de ~2–5 s nos finais de frase; cada plano alterna ABERTO aproximando devagar ↔ FECHADO afastando devagar
   (a cada 3º fechado, um mais fechado). O hook é um plano só, aproximando no rosto até o corte do hook.
 - HOOK: sempre que houver o som de expectativa há corte + transição logo depois (o fim do hook vira corte mesmo sem
-  pausa), com um CLIQUE (`click_classico`; antes era flash de câmera — trocado pelo usuário em 2026-10-13) exatamente
-  no corte — sempre, mesmo se o usuário ajustou o som/transição à mão; o hook vai até o fim da frase.
+  pausa), com o OBTURADOR (`hook_flash: camera_mirrorless`, decisão de 21/10; antes foi flash e depois
+  `click_classico`) exatamente no corte — sempre, mesmo se o usuário ajustou o som/transição à mão; o hook vai até o
+  fim da frase (fim da VOZ medido no envelope, nunca no meio da última palavra).
 - PÓS-HOOK SEMPRE ABERTO (regra do usuário, 100% das vezes): o hook termina aproximado no rosto; o plano seguinte
   entra DESAPROXIMADO (enquadramento aberto, 1.0) — o contraste é o impacto (`timeline.split_pieces`, `hook_first`).
 - FRASE ESPECIAL: todo vídeo tem 1 (se nenhuma frase se qualificar, a de mais impacto); valores em dinheiro
@@ -324,7 +349,9 @@ Processo de 3 etapas do usuário:
    Ideia só guardada = status `catalogada` (não gera); para gerar: `fila-roteiros I004`.
    REGRAS DE COPY (padrão Roberto v2, 2026-10-15): inspiração no V001 é de TOM, nunca de frase — `salvar-roteiros`
    RECUSA trecho de 6+ palavras igual a roteiro dele e as expressões-assinatura do V001 (`roteirista.SIGNATURES`);
-   tamanho 180–260 palavras (cases ≤ ~330), um fio só, fim curto amarrado ao gancho, ≤ 3 números marcantes.
+   tamanho: hoje 300–460 palavras com história (`roteirista`, `padrao_roberto.md`; os 180–260 de 15/10 ficaram
+   curtos) — a lição que fica é "corte o que não empurra", não um número; um fio só, fim curto amarrado ao gancho,
+   ≤ 3 números marcantes.
    MÉTODO (v4, após a reprovação do V009): os tópicos dele são INGREDIENTES de UMA big idea (declare `big_idea` e
    `espelho` no JSON), espelho na vida do espectador cedo, loop aberto, dobradiça, payoff que fecha o gancho; citação
    real pesquisada em inglês (nunca desmentir o próprio gancho); exemplos do dia a dia, não laboratório nem métricas
@@ -356,7 +383,8 @@ Processo de 3 etapas do usuário:
   "Formato" da nova ideia). Ideia com formato → o briefing inclui o arquivo do formato e cada roteiro traz `ativos`
   (momento → ativo ESPECÍFICO e original → onde achar → status pendente/achado; a tela marca "achado").
   1º formato: **cases** (Cases de sucesso, ref. Matheus Beirão): espinha com tempos, "é aqui que a história fica
-  interessante", tela dividida com a cabeça recortada invadindo o ativo, e CURADORIA DE ATIVOS da própria história
+  interessante", tela dividida (hoje SÓ o `meio` 45/55 — a cabeça recortada invadindo o ativo foi abolida em 18/10),
+  e CURADORIA DE ATIVOS da própria história
   (perfis do fundador/marca, o post viral, varejo, imprensa) — nada de banco genérico. É o diferencial que o usuário
   mais valoriza: capriche na busca. Novo formato = novo .md nessa pasta (título na 1ª linha "# Formato: …").
 - SALVAR NO DOCS (editor → Google Docs): via Apps Script do PRÓPRIO usuário (código gerado em `roteiros.google_status`,
@@ -392,7 +420,8 @@ de ele gravar; quando chega o MP4 dele, o mesmo plano entra com um comando ("low
   (`em`/`ate`), ativos em `roteiros/edicao/<código>/`. Esquema no topo de `app/montar_roteiro.py`. Todo media/motion
   ganha clique ao brotar; `emphasis` do plano substitui os destaques automáticos; o negrito do roteiro vira destaque.
 - `montar-roteiro V0NN` → prévia: voz RÁPIDA de IA (edge-tts, segundos — só para o tempo/ritmo) + apresentador
-  provisório (Mixkit 41272, trecho limpo 0–6,5 s, vai-e-volta) → projeto no editor → aplica o plano. A voz
+  provisório = ele mesmo (gravação do V001 sem som, `montar_roteiro.STAND_IN`; o ator do Mixkit saiu em 18/10: "tem
+  que parecer comigo") → projeto no editor → aplica o plano. A voz
   CLONADA dele (Chatterbox, `.venv-voz`, `tools/voz_tts.py`, ~8× o tempo real) só se ele pedir (`montar-roteiro V0NN clonada`).
 - Gravação real chegou: crie o projeto normal (upload) e rode `aplicar-edicao <projeto> V0NN` — corrige a transcrição
   pelo texto do roteiro, acha cada frase na fala (tolerante) e cria tudo. Revise com `amostra`/`quadros`.
@@ -415,133 +444,17 @@ de ele gravar; quando chega o MP4 dele, o mesmo plano entra com um comando ("low
   corte automático tira por engano) antes de aplicar o plano. Exporte UM vídeo por vez (o Mac pede para forçar
   fechar apps com vários) e nunca apague `*.tmp.*` com exportação rodando.
 
-## Montador de vídeo sem apresentador (formato cases)
+## Mapa — outros assuntos ficam em docs/ (leia o arquivo quando o assunto aparecer)
 
-`app/montagem.py`: narração (voz de IA: `edge-tts`, voz pt-BR-AntonioNeural, rate +42% ≈ ritmo do Matheus; tempos
-exatos por palavra via WordBoundary) + lista de cenas ancoradas em palavras (`spec.json`: src, ss, mode full/band,
-zoom in/out, punch, click) → 1080x1920 com zoom contínuo (perspective), punch-ins nos números, legenda Kronos em
-~62% com palavras-chave douradas, luz + flash + som de expectativa nos cortes do hook/dobradiça, música com ducking.
-Cenas renderizadas com cache. Ativos: YouTube via yt-dlp (cliente `android` = 360p sempre funciona;
-`android_vr` = HD, às vezes 403 no meio); escolher o trecho EXATO conferindo quadros (folha por cena) — a folha
-fps=1/6 erra ±3 s. 1º teste: `prints/liquid_death/` (V008). Próximo passo: layout de tela dividida com o
-apresentador recortado embaixo quando houver gravação dele.
-
-## Estalo (estalou os dedos → o fundo vira outro cenário)
-
-`estalo <id|arquivo.mp4> [cenario] [segundo]` (`app/estalo.py`, 100% local): acha o estalo no áudio (transiente curto e
-agudo; entre os candidatos fica o que tem polegar e médio encostados logo antes — pose da mão do Apple Vision), recorta
-você + cadeira (máscara de instância do Vision refinada com filtro guiado e suavização no tempo; descontaminação da
-borda contra a placa da parede = sem pedaços brancos no cabelo), põe o cenário (foto real desfocada como lente de
-celular, exposição puxada para a sua luz, light wrap) e revela com uma onda de luz quente nascendo da mão + punch.
-Som: `riser_curto` antes e `whoosh_impacto_grave` no estalo. Cenários: `alexandria` (padrão), `alexandria2`,
-`alexandria3` (Bibliotheca Alexandrina moderna, CC BY-SA — da antiga não existe foto). Cenário premium atual: `chatsworth` (Ante Library de Chatsworth, domínio público; `cx` = que parte da foto fica atrás dele). REGRA (Jung, 26/10, 3ª cobrança): fundo trocado = escritório premium com livros a distância natural, sem cortina, SEM desfoque e PARADO — desligue o `smooth_zoom` do projeto (o fundo "se mexe"). Errou o instante? passe `segundo`. ESTALO INVERTIDO (V018, 02/11: "iniciar com fundo que remeta à imaginação e, quando eu estalar, volta pra mim e fica o real"): `estalo <id> imaginacao <segundo> inverso` — o cenário (Goya, 'O sono da razão produz monstros') fica ANTES do estalo e a onda de luz da mão devolve o real; no plano, `gancho_t` = o instante do estalo. No projeto, o vídeo com o estalo VIRA a gravação (`source`; original em `source_orig`, `estalo <id> desfazer` volta) e o trecho do estalo fica protegido (`manual` keep) — senão o corte de pausas o tira (não tem fala). Duas passadas com a máscara em disco + `objc.autorelease_pool` por quadro (vídeo de 25 s estourava a memória e o Vision/Metal quebrava). Limite: o cenário não acompanha o celular mexendo.
-
-## Clone dele (voz + rosto) — SÓ QUANDO ELE PEDIR
-
-`clone <"texto"|@arquivo.txt|V0NN> [nome]` (`app/clone.py`; pesado: ~10 min por 30 s de fala; NUNCA rode por conta
-própria — "não quero que você gaste fosfato a qualquer momento, só quando eu pedir"). Voz: Chatterbox Multilingual
-(`tools/clone/voz.py`, `.venv-voz`, referência `voz/ref_clone.wav` das gravações recentes; números/R$/% por extenso).
-Áudio: `tools/clone/audio.py` — pausas naturais, ritmo REAL dele (palavras/s medidas nas gravações), EQ do microfone/sala
-casada pelo espectro médio da voz dele e o ruído real do ambiente por baixo. Imagem: trechos REAIS das gravações (cabeça,
-olhos, gestos, luz), um por plano de 2,5–4,5 s cortado nas pausas, escolhidos pelo RITMO (o trecho cuja energia de fala
-mais se correlaciona com a da fala nova: queixo/cabeça/mãos já no compasso; de preferência a mesma gravação seguida).
-BOCA: o MuseTalk 1.5 (`tools/clone/rosto.py`, `.venv-clone` Python 3.11, MPS, UNet/VAE fp16 direto na GPU, lote 2 — Mac
-de 8 GB; pesos em `models/clone/`, código em `vendor/MuseTalk`, fora do git) só desenha o FORMATO da boca para a fala
-nova — os pixels dele (lábios lisos, dentes borrados, barba rala) denunciavam a máquina. A boca que entra é REAL
-(`tools/clone/boca.py`, ideia do "Video Rewrite"/"Synthesizing Obama"): biblioteca com os ~14 mil quadros de fala das
-gravações normalizados pelo crânio (olhos+nariz) em `clone/_cache/boca/` (1ª vez ~40 min, retomável por trecho; a lista
-é `clone.biblioteca()`); o formato do MuseTalk é levado para a faixa de articulação DELE (ele abre ~40% menos e a boca é
-~16% mais estreita — esticar só a altura deixava tudo em "o"); Viterbi escolhe sequências de quadros reais SEGUIDOS
-(`CLONE_TROCA`, padrão 4 → ~7 quadros por sequência, abertura 0,92 correlacionada com o desenho), encaixe pelos cantos
-da boca desenhada (sem mudar a escala), cor pelo anel em volta e 1 quadro meio a meio em cada troca (o "borrão" de
-30 fps). `rosto.py <plano> --so-boca` refaz só essa parte (segundos) a partir de `<out>.boca.npz`. Referência do MuseTalk
-= quadro do plano com boca aberta e dentes (no treino é outro quadro, mesma pose; o próprio quadro copiava a boca
-original). Vision: CGImage via NSData (`CGDataProviderCreateWithData` + bytes do Python vazava ~9,6 MB/quadro → o macOS
-matava o processo). Lento com o Chrome aberto (~0,2–1 quadro/s). Saída `clone/<nome>/clone.mp4` (fora do git) → vira projeto normal
-(`criar_projeto` + `aplicar-edicao`). Instagram pede o selo "Informações de IA" em conteúdo realista gerado por IA.
-
-## Agenda de publicações — Instagram, YouTube Shorts e TikTok (03/11, "um mLabs da vida")
-
-Os 3 canais dele: Instagram (principal), YouTube Shorts e TikTok. Tela "📅 Agenda" (`#agenda`, na home e nos Roteiros):
-CALENDÁRIO (arrastar um vídeo pronto para um dia cria; arrastar um horário muda o dia, mantém a hora), "O QUE FOI
-POSTADO" (vídeo × 3 redes: no ar com link / agendado / erro / faltando — junta a coluna do kanban, o checkzinho dos
-canais e a agenda) e CONTAS (passo a passo do app de desenvolvedor de cada rede). Gaveta de cada agendamento: vídeo +
-capa (quadro escolhido), e por rede: liga/desliga, data/hora, legenda (contador), título do Short, opções.
-`app/agenda.py` (dados em `roteiros/agenda.json`, validação, RELÓGIO) + `app/redes.py` (APIs oficiais; segredos em
-`.segredos/contas.json`, fora do git e do backup). Legenda = `caption` do card; título do Short = título do card.
-- SEGURANÇA (regra dele, 03/11): tudo que vai ao ar NA HORA pede CONFIRMAÇÃO DUPLA — "Publicar agora" e "Agendar" com
-  horário passado/< 2 min (a 2ª pergunta diz vídeo, rede e conta); o servidor recusa sem `confirmado: "sim"`
-  (`agenda.PrecisaConfirmar`). Mover para o passado o horário de algo armado é recusado (arrastar ou editar). Pela CLI,
-  `agendar` com horário passado também é recusado: publicar na hora só pela tela.
-- RELÓGIO = thread do servidor (que roda como LaunchAgent `com.kronos.editor-videos`, sempre ligado), a cada 30 s, com
-  trava de arquivo (um publicador por Mac; `agenda rodar` faz uma passada pela CLI). YouTube: sobe assim que agenda,
-  PRIVADO + `publishAt` (o próprio YouTube publica, mesmo com o Mac desligado). Instagram: contêiner + upload 15 min
-  antes, `media_publish` na hora exata. TikTok: na hora. Conta não conectada = espera; chegou a hora = erro. Falha de
-  rede: tenta de novo em 1/3/10 min. Mac dormindo: até 3 h de atraso publica ao acordar; mais = "atrasado". Com IG/TT
-  nas próximas 12 h, `caffeinate -i` (tampa fechada na bateria dorme mesmo assim). Publicou → o card acompanha (IG =
-  coluna Publicado; Shorts/TikTok = checkzinho) + notificação do macOS. Mexer em `app/*.py` reinicia o servidor: a
-  publicação em curso retoma sozinha (`retomar`), mas evite editar perto de um horário marcado.
-- O serviço do macOS NÃO lê a pasta do Google Drive (permissão do sistema): a agenda publica a cópia LOCAL do final,
-  `card.entregue.origem` (gravado pelo `entregar`; backfill feito para V001–V019, mesmo tamanho byte a byte).
-- LIMITES (pesquisa nas docs oficiais, 03/11): INSTAGRAM — ligado a uma Página do Facebook, o arquivo sobe direto do
-  Mac (upload retomável, graph.facebook.com) = modo recomendado; só com login do Instagram a doc exige link público do
-  vídeo (tento o retomável; se a Meta recusar, a mensagem orienta); ≤ 300 MB; token de 60 dias renovado sozinho;
-  `is_ai_generated` = selo de IA. YOUTUBE — cliente "Aplicativo da Web" com volta em localhost; app "Em produção"
-  (em Teste o token cai em 7 dias); a trava "app não auditado = vídeo privado" foi revista pelo Google em 02/11/2026 —
-  se ainda acontecer, o `conferir` acusa. TIKTOK — app de uso pessoal NÃO passa na auditoria e, sem ela, publicação
-  direta só sai "Só eu" em conta privada → padrão = RASCUNHO: na hora o vídeo chega na caixa de entrada do app dele, a
-  legenda vai copiada no Mac e na notificação; vira "publicado" quando ele posta (confere por 48 h). Plataforma Desktop
-  + PKCE (hex do SHA256), sandbox com a conta dele; o refresh token GIRA a cada renovação.
-
-## Versão mobile (07/11 — "em algum momento vira aplicativo")
-
-Tudo responsivo até 760 px, num bloco só no fim de `app/static/style.css` ("MOBILE"), sem mexer no desktop: o menu das 3
-etapas vira a BARRA DE BAIXO (com a área segura do iPhone); nada passa da largura (kanban rola de lado, uma coluna por vez
-com scroll-snap; tabelas da Agenda e do Dashboard viram cartões, com o nome da rede vindo de `data-rede` na célula);
-gavetas e janelas ocupam a tela (janela = folha que sobe de baixo); campos com 16 px (o iPhone não dá zoom). Agenda no
-celular: a grade só com ícones + a LISTA DO MÊS embaixo (`agMesLista`, é por ela que se toca nos agendamentos). TOQUE no
-kanban: rolar é o padrão; SEGURAR ~0,4 s levanta o cartão para arrastar (app.js, `drag.toque`/`armado`). App instalável:
-`manifest.json`, ícones `img/app-*.png`, `theme-color` e metas do iOS (Adicionar à Tela de Início). Para testar:
-navegador do Claude em 375×812 e a conferência `__audit` de quem passa da largura. O servidor escuta só em 127.0.0.1: abrir
-no celular exige expor na rede local COM senha (ele publica nas contas dele), ainda não feito.
-
-## Dashboard de desempenho (06/11 — views de cada vídeo por rede)
-
-Aba **Dashboard** da Agenda (`app/desempenho.py`, dados em `roteiros/desempenho.json`; não vira item do menu de 3 etapas).
-Só LÊ as redes: `redes.yt_metricas` (uploads do canal), `ig_metricas` (Reels desde 01/10 + `/insights`: views, alcance,
-salvos, compartilhamentos), `tt_metricas` (`/video/list/`: só vídeos públicos). Atualiza a cada 3 h (thread do servidor) e
-no botão; guarda um registro por dia para o "+N desde ontem". POST ↔ VÍDEO, nesta ordem: ligação feita na tela; link/id
-que a agenda guardou; texto da legenda parecido com o do card (nota ≥ 0,6, só cards publicado/destaque: com 0,45 o
-Epicteto ligou ao V014). O resto cai em "Posts sem vídeo" (ligar ou ignorar). Sem dado da rede, dá para digitar as views à
-mão no vídeo aberto; o número da API tem prioridade.
-PERMISSÕES: Instagram exige `instagram_manage_insights` no token (Graph API Explorer → colar em Contas); sem ela, vêm só
-curtidas e comentários. TikTok exige `video.list` (produto Display API no app); só é pedido com `/oauth/tt/inicio?leitura=1`
-e depois fica em `escopos`, para reconectar sem perder. Cores das barras: `#ag-dash` (validadas para daltonismo).
-
-## Capas dos vídeos (03/11 — headline + o melhor rosto, 3 opções por card)
-
-Aba **Capas** da Agenda (e botão "🖼 Capa" na gaveta do card): 3 opções de capa 1080×1920 por vídeo; ele escolhe e baixa
-(`capa.jpg`), e a escolhida vira a miniatura do Short sozinha (`redes.yt_capa`; precisa do canal verificado em
-youtube.com/verify). `app/capas.py`; CLI `capas [V0NN …]` (sem código = todos sem capa).
-- PRINCÍPIO (ref. @fernandomiranda777, que ele quer SUPERAR — "letra pequena, nada estético"): capa DIVIDIDA = em cima a
-  imagem do ASSUNTO (o 1º ativo do gancho), embaixo ele, e o gancho na emenda. Aqui: Anton grande em creme num painel
-  ônix, palavra-chave em dourado (`*palavra*` na headline; sem marcação = chave do destaque ou palavra mais longa),
-  assinatura "Roberto Fachetti" discreta. Modelo "retrato" = só ele, headline grande abaixo do queixo.
-- Tudo que importa dentro do recorte 3:4 do grid (y 240–1680); rosto nunca embaixo do texto.
-- QUADROS: gravação CRUA (sem legenda), só trechos mantidos; Apple Vision (qualidade de captura + marcos do rosto):
-  nota = qualidade + rosto grande + boca LARGA (sorriso) − boca escancarada − olho semicerrado (calibrado no V018);
-  3 melhores a ≥ 4 s; o quadro EXATO é repontuado (±0,2 s) porque 1 quadro de diferença pega piscada.
-- Instagram/TikTok não aceitam capa por API sem link público: ele sobe a imagem no app (Editar capa / Capa → Carregar).
-
-## Remover legenda "queimada" de um vídeo
-
-`remover-legenda <arquivo.mp4> [saida.mp4]` (`app/delegenda.py`, 100% local, sem modelo baixado — carregar o LaMa
-.pt do GitHub foi bloqueado pela proteção do Claude Code). Acha a faixa da legenda com OCR, alinha os quadros
-(homografia pela parede acima da legenda + fluxo óptico DIS com fluxo completado por trás do texto, para objetos com
-paralaxe como uma luminária), e reconstrói cada quadro com os vizinhos que MAIS mostram o fundo limpo (pausas sem
-legenda achadas até ±10 s), dono único por pixel, costura estreita, luz casada localmente e granulação igual; o que
-nunca aparece vem da placa do plano (também alinhada). Confere com OCR no fim. Lento em 4K (~1 min de proc. por s).
-Vídeos de terceiros ficam em `prints/` (fora do git).
+- **Agenda de publicações, Dashboard de desempenho e Capas** → `docs/agenda-publicacao.md`. Sempre valem: o que vai ao ar
+  NA HORA pede CONFIRMAÇÃO DUPLA (o servidor recusa sem `confirmado: "sim"`; pela CLI, `agendar` no passado é recusado);
+  nada de hashtag na legenda do post; não edite `app/*.py` perto de um horário marcado (o servidor reinicia); a agenda
+  publica a cópia LOCAL do final (`card.entregue.origem`); segredos em `.segredos/` (fora do git e do backup).
+- **Clone dele (voz + rosto)** → `docs/clone-estalo.md` — SÓ QUANDO ELE PEDIR (pausado por ele em 03/11; é pesado).
+  **Estalo** (estalou os dedos → o fundo vira outro cenário; `estalo <id> [cenario] [segundo] [inverso]`) → mesmo arquivo.
+- **Versão mobile / app instalável** → `docs/mobile.md` (CSS num bloco só no fim do style.css, sem mexer no desktop).
+- **Montador sem apresentador** (formato cases com narração de IA, `app/montagem.py`) e **remover legenda queimada**
+  (`remover-legenda`, `app/delegenda.py`) → `docs/montador-delegenda.md`.
 
 ## Banco de referências (links)
 
@@ -558,8 +471,9 @@ legendas, cores, molduras, ritmo) e salve com `formato-notas` — o planejador p
 
 ## Estado atual do produto (pedido do usuário)
 
-- B-roll, motions e títulos estão **em pausa** (`settings.inserts=false`): o foco é corte impecável,
-  legenda e frases de destaque, sons e cor. Não adicione inserções visuais sem o usuário pedir.
+- `settings.inserts=false` = nada de B-roll/motion AUTOMÁTICO (o planejador por regras não insere). Isso NÃO limita o
+  plano de edição: vídeo de roteiro leva ativo/motion a cada ≤ 5–7 s, decidido no `roteiros/edicao/V0NN.json`
+  (skills gravacao-nova e editar-video). Em 10/2026 as inserções ficaram em pausa; desde 18/10 ele exige o contrário.
 - Corte com bom senso: além de regravações, tire muletas ("o que eu posso dizer", "deixa eu ver"), frases
   abandonadas e falas de bastidor. Na dúvida sobre conteúdo real, mantenha.
 - Voz de fundo: cada palavra tem `db` (volume) e `bg` (muito abaixo da voz principal = outra pessoa longe do
@@ -574,7 +488,8 @@ legendas, cores, molduras, ritmo) e salve com `formato-notas` — o planejador p
 - Sons (pedido do usuário): vídeo falado contínuo NÃO leva sons aleatórios — nada de thump em número, whoosh em
   destaque ou impacto em frase forte. Só entram: (1) o som de expectativa do hook; (2) um CLIQUE (click_classico /
   click_mouse) quando uma imagem/print/vídeo/motion BROTA na tela. Biblioteca em `app/sfx.py` (CATALOG); PROIBIDO:
-  ding, notificação, ka-ching, buzzer, boing, vine boom. Cada som tem `lead` (começa adiantado para o pico cair
+  ding, notificação, ka-ching de meme, buzzer, boing, vine boom (a `caixa_registradora` curta quando dinheiro/preço BROTA
+  na tela é semântica e foi aprovada no V022). Cada som tem `lead` (começa adiantado para o pico cair
   no momento) e `gain`; o momento exato = palavra `w0` + `offset` (s) — o usuário arrasta a bolinha roxa na timeline.
 - CLIQUE também a cada bullet lido de um print (tela verde) e a cada item de acrônimo (AIDA), na palavra exata.
 - PÓS-HOOK (padrão, da referência instagram.com/p/Dd4qhPrBCgr): `reverse_expectativa` (sino ao contrário, sintetizado
@@ -596,14 +511,15 @@ Transições suaves (cortes limpos/fades) — sem flash. Proibido azul/ciano fri
 ## Exportação = prévia (regra do usuário: "a versão que vejo na prévia é a correta")
 
 Tudo que a prévia mostra a exportação tem que reproduzir IGUAL; nada de efeito que só exista no render. Já corrigido
-(2026-10-14): legenda com o MESMO tamanho (5% da altura; o libass mede a fonte pela célula = 1,379 em → `FONT_K`) e a
+(2026-10-14): legenda com o MESMO tamanho (hoje 4,4% da altura; o libass mede a fonte pela célula = 1,379 em → `FONT_K`) e a
 mesma sombra suave (`halo`), posição vertical corrigida; B-rolls/prints/tela verde com troca SECA (sem esmaecer e com
 sobra no fim — antes aparecia 1–3 quadros de você entre eles); cache de motion inclui o conteúdo do template (antes
 reaproveitava quadros antigos); voz SEM tratamento (`voice: false`: o denoise deixava metálica), acelerada com
 `atempo` (WSOLA, como o navegador) e volume por UM ganho fixo que nunca passa de -1 dBTP (sem limitador/loudnorm);
 música e efeitos nos MESMOS volumes da prévia (×1,6) e sem ducking; MÚSICA SEMPRE JUNTO (regra do usuário): se o
 projeto tem música e o arquivo falta, a exportação dá erro, e `render.check_music` mede no MP4 pronto que ela está lá
-(senão apaga e dá erro) — volume de música em Reels: ~12% no editor (≈ 15–16 dB abaixo da voz; 6% some no celular);
+(senão apaga e dá erro) — volume de música: **0,0166** (−31,5 dB no slider; ele mesmo baixou no V023, 10/11; o ★ V005
+está em 0,01) — os "~12%" antigos ficaram altos demais;
 legenda comum SAI quando entra um destaque/motion e nunca fica por cima da seguinte; entrega no Drive: apaga a versão antiga, copia
 limpo e espera o Drive registrar (xattr item-id) — sobrescrever no lugar fazia sumir e nome temporário+rename não subia; o vídeo termina ~0,6 s depois da última
 palavra (antes cortava o fim de "trabalho?").

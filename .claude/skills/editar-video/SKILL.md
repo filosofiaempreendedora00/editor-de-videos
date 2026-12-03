@@ -7,7 +7,11 @@ description: Direção de edição para vídeos falados (Reels, YouTube, anúnci
 
 Você é o editor. O objetivo é um vídeo **autoral e nada genérico**, com o mínimo de trabalho do usuário.
 Opere a ferramenta pela CLI descrita em `CLAUDE.md`. Feche sempre o ciclo: plano → amostra → revisar quadros →
-ajustar → exportar → conferir o MP4 (não só a prévia).
+ajustar → (só quando ele aprovar) exportar → conferir o MP4 (não só a prévia).
+
+**GRAVAÇÃO CRUA chegou? Siga a skill `gravacao-nova`** (a ordem das operações e os valores atuais, do padrão-ouro: a
+leva V017/V020–V023 de 10/11). **PRECEDÊNCIA:** este arquivo cresceu por datas (§1 de 10/2026 → §21 de 14/11); quando
+duas regras brigam, VALE A MAIS NOVA. Trechos superados estão marcados [SUPERADO …]/[ABOLIDO …] no próprio texto.
 
 ## §-0 PRIMEIRA ENTREGA PERFEITA (síntese de 475 observações dele, 18/10–03/11 — o que mais gerou retrabalho)
 Meta dele (03/11): "que eu te envie um arquivo de vídeo e ele já venha perfeitamente pronto". Das 166 observações dos
@@ -70,8 +74,10 @@ trocas; CTA com inserção) → `aplicar-edicao` → ler o relatório e a AUDITO
 troca de cena + medir o áudio das trocas → só então entregar.
 
 ## §-1 ANTES DE TUDO: o crivo iterativo dele
-Rode `.venv/bin/python -m app.cli crivo` e LEIA `roteiros/crivo_edicao.md` (gerado das observações que ele faz direto
-nos vídeos, por tema, com as palavras dele e o que resolveu; peso ★★★ publicado / ★★ editado no kanban). Antes de
+Rode `.venv/bin/python -m app.cli crivo` e LEIA o TOPO de `roteiros/crivo_edicao.md` — `sed -n 1,101p` (destaques, "o
+que ele mais cobra", referências aprovadas); o arquivo inteiro tem ~160 KB, então para cada tema do vídeo use
+`grep -n -A3 "<tema>"` em vez de ler tudo (gerado das observações que ele faz direto nos vídeos, por tema, com as
+palavras dele e o que resolveu; peso ★★★ publicado / ★★ editado no kanban). Antes de
 entregar QUALQUER vídeo, confira cada tema do topo da lista nele (não pode repetir erro já cobrado). As referências
 aprovadas (editado/publicado) são modelo de boas práticas — não de identidade.
 
@@ -106,7 +112,10 @@ retrabalho nunca mais com coisas que já te pedi")** — antes de dizer "pronto"
    "mais alto" = salto da palmilha, "conforto" = a macia); no resto, o apresentador MUDO tirado dos intervalos entre
    tomadas — só trechos de frente para a lente (pose do Vision perto da da tomada boa) e compostos: nada de olho
    fechado, risada, olhar para cima/lado ou aceno ("ficou muito claro que são takes de erro"). Meio-termo ~4 dele : 6
-   do produto; se faltar tomada boa, apele para o produto. Fim nunca nele olhando para o alto: feche no produto.
+   do produto; se faltar tomada boa, apele para o produto. Fim nunca nele olhando para o alto. [ATUALIZADO 21/10 15:12,
+   observação dele: "teria que acabar com o próprio Yago" — o anúncio TERMINA no apresentador, na melhor tomada do
+   CTA; o gancho = a tomada com a melhor postura e fala mais clara. Anúncio de cliente aceita efeitos sonoros LEVES em
+   locais estratégicos — exceção ao "só som com evento" dos vídeos dele.]
 6. FALA TRUNCADA NO MP4 (21/10: "'mundo inteiro' ficou 'mundo intê…', 'sentir' ficou 'senti…'"): o fim de palavra do
    Whisper chega antes do fim do som e o MP4 corta no ponto exato (a prévia esconde, porque pula de pedaço com atraso).
    `timeline.extend_speech_tails` estende cada trecho até a voz morrer no áudio (env10ms.npy), os fins arredondam
@@ -160,7 +169,7 @@ Sem plano ainda: escreva-o seguindo isto:
   demissão, *The Bright Young Newcomer* 1958 = crítica vira ofensa, *Shy Guy* 1947 = aluno que não pergunta, *Control
   Your Emotions* 1950), cinema/filmagem de rua de 1900 (*A Trip Down Market Street*, 1906), pintura clássica que
   encena a ideia (Napoleão na retirada de Moscou = insistir no erro; Jan Steen, *Discussão num jogo de cartas*), NASA
-  (Earthrise da Apollo 8 com zoom-out). Arquivo 480p → `viral` (tvzinha), nunca dividida esticada. Recorte o PLANO
+  (Earthrise da Apollo 8 com zoom-out). Arquivo 480p 4:3 → `viral` (tvzinha), nunca dividida esticada (largo, ar > 1,4 → `meio`). Recorte o PLANO
   exato (sem pegar o corte seguinte) e tire marca d'água pelo crop.
   Revisão V011/V019 (29/10, "fugir do commodity e do clichê", 20 Mixkit trocados): (1) quando a fala é sobre o
   trabalho DELE, grave a tela REAL — o pedido dele em português virando o código que a IA escreveu, o arquivo de
@@ -181,15 +190,19 @@ Sem plano ainda: escreva-o seguindo isto:
 - (18/10, Joshie) A tela dividida "cabeça invadindo" (`topo`) SAIU: dava cabeça fantasma/bugada. Toda tela dividida é
   o 45/55 (`meio`), a cabeça dele NUNCA invade a faixa de cima, e um bloco seguido mantém o MESMO layout. A legenda
   fica na posição NORMAL (terço de baixo) em toda tela dividida/duo/TV — na divisa ela parecia "cortada".
-- PREFIRA VÍDEO a foto. Foto: nunca cortada (quadrada/horizontal → tvzinha na proporção dela) e sempre com zoom in
+  [SUPERADO no mesmo dia e de vez: legenda NA DIVISA da tela dividida, branca sem caixa — ver o item abaixo e §0b.]
+- PREFIRA VÍDEO a foto. Foto: nunca cortada (quadrada/horizontal → tvzinha na proporção dela [ATUALIZADO 14/11: a tela
+  dividida PREDOMINA também para fotos — recorte conferido, `*_meio.jpg`; tvzinha só para o pontual]) e sempre com zoom in
   lento (6%, render e prévia). Listas faladas ("o seu preço, o seu produto, o seu argumento") = estética do AIDA
   (`acronimo` com `final: false`: inicial dourada + fio + palavra em versalete) + `click_classico` em cada item.
 - Horizontal bom → 50/50 (`meio`: o ativo PREENCHE a faixa de cima 45%, ele embaixo 55% no máximo; o desfoque é SÓ a linha
   da divisa — blur gigante em cima/embaixo foi reprovado; o que sobra na largura é cortado do lado sem importância com
   `fx` 0..1, ex.: nome do Mike à esquerda → `fx: 0`; olhe um quadro de cada ativo com a janela de ~75%). A legenda
-  fica SEMPRE NA DIVISA, na caixinha sépia (regra dele, reprovado 2× com a legenda no alto: `cap_y` não existe mais);
+  fica SEMPRE NA DIVISA, branca sem caixa com sombra forte (`strong`; a caixinha sépia saiu em 22/10) (regra dele,
+  reprovado 2× com a legenda no alto: `cap_y` não existe mais);
   se a base do ativo tem texto que importa (nome, manchete), escolha outro trecho/recorte (`fx`, `clip_start`).
-- `viral` (tvzinha) para fotos/prints e coisas quase quadradas, na proporção do ativo, legenda SEMPRE embaixo; vídeo
+- `viral` (tvzinha) [desde 14/11 só para o PONTUAL: página de anúncio inteira, charge, tabela, objeto redondo, sequência
+  < 1 s por item — fotos e vídeos de apoio vão em `meio`] na proporção do ativo, legenda SEMPRE embaixo; vídeo
   largo vai para o 50/50. `tv` = TV DE VERDADE numa sala (Mixkit 9612 em `backgrounds/tv_sala.mp4`: TV no rack, abajur,
   câmera passeando; o comercial cobre a tela verde) na faixa de cima, ele embaixo — a TV desenhada foi reprovada
   ("cara de IA"). Comercial com planos curtos: `shot_end` (detectado sozinho) segura o plano escolhido, toca até 0,55×
@@ -219,7 +232,8 @@ produto: ache a foto/vídeo REAL em que ela aparece (OCR nos quadros dos vídeos
 escrever o texto por cima de uma lata que não o tem.
 
 **7. Som e música**: só o som de expectativa no fim do gancho/dobradiça + cliques de câmera nas entradas de cena e nas
-fotos em sequência. Música ANIMADA que retém, 12% (`mk_hip_hop_02`, `mk_sweet_september`); nunca suspense.
+fotos em sequência. Música ANIMADA que retém, do 🏆 Hall da fama, volume 0,0166 (10/11; os 12% antigos ficaram altos);
+nunca suspense.
 
 **7b. Ensaio (voz de IA)**: confira a transcrição contra o roteiro — o reconhecimento inventa palavras em pausas
 ("Então,", "Por isso,"), duplica trechos com duração zero e PERDE nomes ("Carl Jung"); o corte automático pode tomar
@@ -230,12 +244,13 @@ uma frase do roteiro por regravação (frases que começam igual): `aplicar-edic
 `resolver-obs` dizendo o que foi feito; abra a foto de cada observação (`projects/<id>/obs/`).
 
 **Referência aprovada:** o V001 "Impotência" (projeto `5cdb9b27b3`, out/2026) — o usuário disse "chegamos a um formato
-que eu gostei muito". Quando em dúvida, faça como nele (`ver 5cdb9b27b3` mostra todas as inserções).
+que eu gostei muito". [ATUALIZADO 03/12: o PADRÃO-OURO hoje é a leva V017/V020–V023 de 10/11 — tabela na skill
+gravacao-nova; em dúvida, faça como nela. O V001 é o marco de origem.]
 
 ## §0b CRIVO DO ROBERTO (observações do Joshie real, 19/10 — confira ANTES de entregar)
 1. **Som só com evento**: clique/"flash de câmera" só quando algo aparece ou há transição real. A timeline faz os
    sons de cena seguirem a cena DE VERDADE (`_sync_scene_fx`); confira com a auditoria (som × borda de ativo ≤ 0,1 s).
-2. **Tela dividida**: legenda SEMPRE entre as duas cenas (na divisa, caixinha sépia); ele PARADO embaixo (sem zoom
+2. **Tela dividida**: legenda SEMPRE entre as duas cenas (na divisa, branca sem caixa desde 22/10); ele PARADO embaixo (sem zoom
    suave no trecho); ao entrar, só a transição normal. O pós-hook é dele: nenhum ativo é puxado para dentro dele.
 3. **Lettering grande**: frase de destaque ≤ 7 palavras (ponta = palavra-chave), letras ≥ ~5,5% da altura; lista
    estilo AIDA grande; palavra de emoção pede lettering especial (ENCANTADO → destaque próprio; MAIS → `destacar`).
@@ -295,12 +310,13 @@ que eu gostei muito". Quando em dúvida, faça como nele (`ver 5cdb9b27b3` mostr
 ## 2. Corte e ritmo
 - Regravações (fica a última completa), falsos começos, gaguejos, muletas, falas de bastidor e voz de fundo saem.
 - Cortes de ritmo + aberto/fechado alternados são automáticos. Hook = 1 plano aproximando; som de expectativa →
-  corte com CLIQUE e luz → plano ABERTO.
+  corte com OBTURADOR (`camera_mirrorless`, 21/10) e luz → plano ABERTO.
 - Velocidade padrão 1,2× (escolha do usuário; o que ele mudar no editor vira o novo padrão).
 - Listas faladas: zoom progressivo (`zoom` `rel: true` 1.09/1.18/1.27) e/ou motion.
 
 ## 3. Legendas e textos
-- `captions: clean`, minúsculas, ~62% da altura — idêntica na prévia e no MP4.
+- `captions: clean`, minúsculas, 4,4% de tamanho e centro em ~72% (18/10; os ~62% antigos saíram) — idêntica na
+  prévia e no MP4. Zona segura: legenda ≤ 72%, destaque com o pé ≤ 81%.
 - REGRA MÁXIMA: nada sobre rosto/olhos; blocos compactos; nada espalhado. Valide na folha de quadros.
 - `emphasis` nas falas mais fortes (~10–15%), nunca duas seguidas (exceto o par do hook, como no V001:
   "convencemos" + "impotência"). 1 frase especial `atras` por vídeo.
@@ -316,13 +332,14 @@ que eu gostei muito". Quando em dúvida, faça como nele (`ver 5cdb9b27b3` mostr
 - Só: expectativa no hook; CLIQUE (`click_classico`/`click_mouse`) quando algo brota (print, B-roll, cada vídeo de uma
   sequência), em cada tópico lido de um print (automático na tela verde) e em cada item de acrônimo (AIDA) na palavra
   exata. Elemento com objeto real → o som REAL do objeto, curto (≤ 1 s): `pinceladas`, `saleiro`; senão um sopro
-  curto (`whoosh_ar_in`, `whoosh_tecido`, `whoosh_ar_out`).
-- PROIBIDO: ding, notificação, ka-ching, buzzer, boing, vine boom, apito de desenho (slide whistle: "longo e brega").
+  curto — [SUPERADO 03/11: NUNCA vento/whoosh/riser; sem som real do objeto, use o clique/obturador].
+- PROIBIDO: ding, notificação, ka-ching de meme, buzzer, boing, vine boom, apito de desenho (slide whistle: "longo e
+  brega"). PERMITIDO (semântico, com evento): `caixa_registradora` curta quando DINHEIRO/preço brota na tela (V022).
 
 ## 5. Elementos visuais (o que fez o V001 funcionar)
 - **Prova real > ilustração.** Citou uma pessoa/campanha → o trecho emblemático REAL (~3 s) em vídeo, não foto
-  (ex.: Terry Crews no "Muscle Music" da Old Spice, baixado do YouTube, no quadro `viral`). Fonte baixa → quadro
-  `viral`/card, nunca tela cheia. Vídeos de apoio são mudos. Escolha o trecho sem quadros congelados no próprio
+  (ex.: Terry Crews no "Muscle Music" da Old Spice, baixado do YouTube, no quadro `viral`; hoje iria em `meio`). Fonte
+  baixa → `meio` ou tvzinha, nunca tela cheia. Vídeos de apoio são mudos. Escolha o trecho sem quadros congelados no próprio
   arquivo (meça a diferença entre quadros) e baixe HD íntegro (download parcial corrompido congela a imagem).
 - Citou categorias/exemplos ("camisetas, suplementos, produtos de beleza") → UGCs reais do usuário em sequência
   `chain` tela cheia (`Ativos Turbo/UGC Creators/`), clique em cada troca, troca SECA.
@@ -337,17 +354,22 @@ que eu gostei muito". Quando em dúvida, faça como nele (`ver 5cdb9b27b3` mostr
 ## 6. Tela verde (print + você no canto)
 - Automático ao detectar/aplicar: print de ponta a ponta, você recortado colado no canto e PARADO, troca seca no
   corte com luz (sem som), print com R$ e lista de participantes borrados, clique em cada tópico (✅/•) lido,
-  legenda acima da cabeça em caixinha sépia, destaques embaixo à direita num bloco com painel.
+  legenda acima da cabeça (branca sem caixa, sombra forte — 22/10), destaques embaixo à direita num bloco com painel.
 - Você ainda precisa: borrar MARCA/@/link do cliente (`prints_soma.hide(src, dst, HIDE_GENERIC + [padrões])`) e
   conferir que o print certo foi usado.
 
 ## 7. Música
-- Faixas de licença livre da biblioteca. Para segurar atenção: grupo "🎻 Suspense com cordas" (Kevin MacLeod, CC BY:
-  avise para pôr o crédito na legenda do post). Música da biblioteca do Instagram só no app, na hora de postar.
+- Faixas de licença livre da biblioteca. [SUPERADO 18/10: suspense com cordas/violino e a "Curiosity" foram
+  REPROVADOS — use o 🏆 Hall da fama, animada, variando entre vídeos, volume 0,0166.] Música da biblioteca do Instagram
+  só no app, na hora de postar. Biblioteca: só instrumentais; o grupo "Em alta" deve ser renovado com o que o
+  Instagram estiver puxando no mês (pedido dele).
 
 ## 8. Entrega
-- Projeto ligado ao roteiro (`roteiros.edit(code, {"project": id})`) → a exportação já vai para `final/` no Drive
-  (um MP4 só, substituído a cada versão) e o roteiro vira "editado".
+- [ATUALIZADO 02–03/11] Exportar NÃO entrega: a gravação fica sem `project` no card; quando ele APROVAR, `exportar <pid>`
+  e depois `entregar <pid>` (Drive: `final/V0NN — título — EDITADO.mp4`, card → "editado"). Antes de entregar, veja
+  quais `final/` já existem no Drive e comece pelo vídeo que ele vai postar hoje. No MP4 final, OUÇA as 1ªs palavras
+  do pós-gancho (expectativa + obturador + luz caem ali; em 25/11 ele achou o "história" do V022 mudo — o arquivo
+  estava inteiro, era o player do Drive, mas é o ponto a conferir).
 - Antes de dizer que terminou: folha de quadros do MP4 (não da prévia), trocas de B-roll quadro a quadro (nenhum
   quadro da pessoa entre eles), fim da última palavra inteiro, e — se mexeu em `render.py` — o teste de sincronia
   com vídeo sintético (ver CLAUDE.md "Exportação = prévia").
@@ -355,10 +377,10 @@ que eu gostei muito". Quando em dúvida, faça como nele (`ver 5cdb9b27b3` mostr
 ## 9. Roteiro aprovado → plano de edição (antes da gravação)
 Para cada roteiro aprovado, escreva `roteiros/edicao/<código>.json` (inserções ancoradas em frases) seguindo o padrão
 V001: hook com o ARTEFATO real na tela (prints/soma, o comercial na tvzinha); cada fato concreto com o ativo REAL
-da história (fotos originais, o post, o comercial, a manchete) em `viral` (tvzinha) ou `full` (1ª citação forte de
+da história (fotos originais, o post, o comercial, a manchete) em `meio` (tela dividida, predomina desde 14/11), `viral` (pontual) ou `full` (1ª citação forte de
 um lugar/tema); sequências emendadas (`chain`) quando a fala enumera (álbum: piscina → spa → carrinho); intercale o
 apresentador nas viradas e na moral; 2–4 `emphasis` (frase especial + moral), nunca dois seguidos; enumeração →
-`motion bullets`; dobradiça de case → `reverse_expectativa` + `transition leak`; música 12%. Depois
+`motion bullets`; dobradiça de case → `reverse_expectativa` + `transition leak`; música 0,0166 (10/11). Depois
 `montar-roteiro <código>` e revise a folha de quadros (`quadros`).
 
 ## 10. FORMATO DOS ATIVOS (regras dele, 2026-10-18 — valem para TODO vídeo)
@@ -380,22 +402,23 @@ apresentador nas viradas e na moral; 2–4 `emphasis` (frase especial + moral), 
 - **Motions PRÓPRIOS para ideias abstratas** (cérebro, memória, comparação), editoriais e sóbrios na paleta Kronos —
   nunca "cara de IA"/commodity. Templates em `app/motion/` (`cerebro`, `riscados`, `acronimo`, `bullets`…).
 - **Legenda padrão:** 4,4% da altura (não encosta nas laterais) e no terço de baixo (~72%) quando é só ele (longe da
-  boca). Tvzinha → abaixo do quadro (o quadro toma a proporção do ativo, `ar`, e a legenda acompanha). Tela dividida 1
-  → ~84%. Tela dividida 2 (50/50) → EXATAMENTE na divisa (50%), sobre o desfoque.
-- **Telas divididas pela altura REAL da cabeça** (`head`, Vision, medida no `aplicar-edicao`): no estilo 1 o alto da
-  cabeça SEMPRE invade ~7% o ativo; no 50/50 a cabeça fica logo abaixo da divisa (mostra o corpo).
+  boca). Tvzinha → abaixo do quadro (o quadro toma a proporção do ativo, `ar`, e a legenda acompanha). [Tela dividida 1
+  (cabeça invadindo) ABOLIDA em 18/10.] Tela dividida (50/50 → hoje 45/55 `meio`) → na divisa, sobre o desfoque.
+- **Telas divididas pela altura REAL da cabeça** (`head`, Vision, medida no `aplicar-edicao`): a cabeça fica logo
+  abaixo da divisa (mostra o corpo). [O estilo 1, com a cabeça invadindo o ativo, foi ABOLIDO: "cabeça fantasma".]
 - **Sons de troca de cena: câmera e clique** (`camera_mirrorless`, `click_mouse`, `click_classico`) — ele NÃO gosta do
   "vento" (whoosh).
 - **Foto que não é quadrada não é cortada na tvzinha:** o quadro toma a proporção do ativo.
 - **Imagens a ≤ 2 palavras uma da outra ficam emendadas** (senão ele aparece 1–3 quadros na pausa = "frame bugado").
 - **Música no estilo das referências** (Demucs separou a trilha delas: 70–80 BPM, batida discreta, grave quente, pouco
-  agudo). Pílula/história → `mk_curiosity` (ou `mk_tides_turning`); case (Beirão) → `long_note_four`. Nunca piano
-  alegre tipo "Inspired".
+  agudo). [SUPERADO: `mk_curiosity` e o suspense com cordas foram reprovados em 18/10; hoje = 🏆 Hall da fama,
+  0,0166.] Nunca piano alegre tipo "Inspired".
 
 ## 12. Menos vaivém, nada cortado, vertical HD (revisão do Liquid Death, 2026-10-18)
 - **Blocos 50/50 contínuos:** ativos horizontais em sequência (≤ 8 palavras entre eles) = UM bloco de tela dividida;
   ele fica embaixo e os ativos trocam em cima SEM transição nem som. Trocar de cena a cada frase "ficou exagerado".
-- **Transição só ao ENTRAR numa cena** (desfoque + clique de câmera discreto); voltar para ele é corte seco, sem som.
+- **Transição só ao ENTRAR numa cena** (desfoque + clique de câmera discreto). [SUPERADO 18/10 e §-0: voltar para ele
+  também tem transição + som — `desfoque` + `click_classico`.]
   Clique só quando fotos se sucedem na tvzinha.
 - **Tvzinha não corta nada:** o quadro toma a proporção do ativo; vídeo LARGO (programa de TV, ar > 1,35) vai para o
   50/50 em vez da tvzinha (o Mike e a apresentadora ficavam cortados).
@@ -417,7 +440,7 @@ apresentador nas viradas e na moral; 2–4 `emphasis` (frase especial + moral), 
 - **Bordas das inserções encostam nos cortes** (`timeline._snap_to_cuts`): nada de fatia de 2–3 quadros com o
   enquadramento anterior antes de um salto de zoom.
 - **50/50 em largura total** (nada de tarja preta nas laterais); recorte da cabeça em ALTA qualidade
-  (`recorte-hq <pid>`: Vision + filtro guiado, em pedaços de 20 s) antes de exportar vídeo com tela dividida 1.
+  (`recorte-hq <pid>`: Vision + filtro guiado, em pedaços de 20 s) — hoje SEMPRE, no vídeo inteiro (fundo trocado).
 - Frase do gancho pode ir alinhada à direita (`align: "right"` no `emphasis`).
 
 ## 14. Rodada 2 do Joshie e do Liquid Death (2026-10-18)
@@ -427,7 +450,7 @@ apresentador nas viradas e na moral; 2–4 `emphasis` (frase especial + moral), 
 - **Exemplos/enumeração = B-rolls SEGUIDOS, sem o rosto dele no meio** — o último vai até o fim da frase
   ("…do filho dele"). Padrão de edição coeso, nada de ele aparecer "aleatoriamente".
 - **Tela dividida 1:** a faixa de cima toma a altura EXATA do ativo (16:9 → 31,6% da tela), sem sobra desfocada; a
-  cabeça dele SOBE se precisar para invadir ~12% a faixa. Nas telas divididas o ativo aparece INTEIRO (nada de
+  cabeça dele SOBE se precisar para invadir ~12% a faixa [ABOLIDO: a cabeça nunca invade]. Nas telas divididas o ativo aparece INTEIRO (nada de
   cabeça/rosto cortado — o Mike e a apresentadora ficavam cortados), com desfoque preenchendo o resto.
 - **Layouts novos:** `duo` (dois ativos, um em cima e outro embaixo: `file` + `file2`/`clip_start2`, legenda na divisa)
   e `tv` (uma TV de verdade desenhada, `app/static/img/tv.png`, com o vídeo INTEIRO na tela — ex.: o comercial).
@@ -534,7 +557,7 @@ apresentador nas viradas e na moral; 2–4 `emphasis` (frase especial + moral), 
   pelo comportamento" datilografada ENTRE ASPAS (`maquina` com `lines`); frase do Sêneca no mármore com ASPAS grandes
   em folha de ouro (template `inscricao`) — e o mármore entra logo antes da 1ª linha (nada de "folha em branco" parada).
 - **Toda entrada numa cena de tela cheia tem transição + som** (o pontinho entrando "seco" foi reprovado): `corte` +
-  `transition` (desfoque) + `whoosh_ar_in` no início da frase.
+  `transition` (desfoque) + som no início da frase (hoje: clique/obturador — whoosh proibido desde 03/11).
 - **Algo sendo desenhado/marcado na tela = som com bolinha roxa** (pop curto `pop_seco` em cada aro), nunca efeito sem
   marcador na timeline.
 - **Ativo literal ao que ele diz** (porta trancada ≠ "insistir só pra provar que tem razão" → reunião em que um insiste
@@ -609,7 +632,8 @@ apresentador nas viradas e na moral; 2–4 `emphasis` (frase especial + moral), 
   minúscula e sai em CAIXA ALTA — corrigido no `timeline`).
 - **Símbolo atrás dele**: "=" e "×2" sobem (cap ~0,30, top 0–0,03) para as duas barras/os dois sinais ficarem ACIMA da
   cabeça; número por extenso composto no negrito ("vinte e cinco mil") agora casa o algarismo falado.
-- **Aviãozinho do CTA "manda esse vídeo"**: som de PAPEL (`papel_slide`), nunca sopro de ar; longe do clique da volta.
+- **Aviãozinho do CTA "manda esse vídeo"**: [ATUALIZADO 14/11, obs. no V020: "podia aparecer o avião sem o efeito, não
+  gostei do efeito"] SEM som próprio — nem papel nem sopro; longe do clique da volta.
 - **Transcrição**: palavra com tempo errado (o "Ela" que o Whisper pôs antes de "artificial") fazia o corte automático
   comer o meio da palavra — reouça com o large-v3, acerte o tempo e proteja o trecho com `trecho … restaurar`.
 

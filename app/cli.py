@@ -23,6 +23,7 @@ com pedidos em português ("corta as pausas e coloca legenda no projeto X").
   .venv/bin/python -m app.cli trecho <id> <ini_s> <fim_s> cortar|restaurar  # corte/restauração por TEMPO
   .venv/bin/python -m app.cli retranscrever <id>                      # motor novo + silêncios + plano
   .venv/bin/python -m app.cli vocabulario [termo ...]                 # mostra/adiciona termos (nomes, marcas)
+  .venv/bin/python -m app.cli gravacao V0NN [arquivo]                  # GRAVAÇÃO REAL chegou: cria o projeto ligado + fundo padrão
 """
 import json
 import sys
@@ -32,7 +33,7 @@ from pathlib import Path
 from . import brain, plan, reference, render, sources, timeline
 from .ai_text import transcript_for_ai
 from .server import _load_env  # noqa: F401  (carrega o .env)
-from .store import PROJECTS, load, pdir, update
+from .store import PROJECTS, ROOT, load, pdir, update
 
 
 def out(x):
@@ -278,8 +279,9 @@ def cmd_ref_add(texto, nota="", etiquetas=""):
     print("GitHub: " + ("enviado" if st["state"] == "ok" else f"não enviado ({st['msg']})"))
 
 
-def cmd_fundo(pid, cena="biblioteca"):
-    """Troca o fundo: biblioteca | gabinete | biblioteca_escura | none | file:<arquivo em assets>."""
+def cmd_fundo(pid, cena="file:fundo_escritorio.jpg"):
+    """Troca o fundo: file:<arquivo em assets ou backgrounds/> (padrão dele desde 10/11: o escritório claro) | biblioteca |
+    gabinete | biblioteca_escura | none."""
     from . import background
     update(pid, lambda p: p["settings"].__setitem__("bg_scene", cena))
     if cena == "none":
@@ -368,6 +370,68 @@ def cmd_aplicar_edicao(pid, codigo):
     from . import montar_roteiro, auditoria
     print("\n".join(montar_roteiro.aplicar(pid, codigo)))
     print("\n" + auditoria.relatorio(pid))          # o que ele já cobrou e voltaria a aparecer (03/11)
+
+
+def cmd_gravacao(codigo, arquivo=None):
+    """GRAVAÇÃO REAL de um roteiro chegou (03/12 — o 1º passo da skill gravacao-nova): acha o bruto em
+    <pasta V0NN>/bruto/ no Drive (ou usa o arquivo dado), põe os nomes próprios do roteiro no vocabulário, cria o projeto
+    pelo servidor (cópia conferida byte a byte), liga ao roteiro e deixa o fundo padrão dele pronto
+    (fundo_escritorio.jpg em assets/ + bg_blur 7, smooth_zoom off, scene_transition none — o preset da leva de 10/11)."""
+    import re
+    import shutil
+    import httpx
+    from . import roteiros, montar_roteiro, transcribe
+    codigo = codigo.upper()
+    r = next((x for x in roteiros.load() if x["code"] == codigo), None)
+    if not r:
+        raise SystemExit(f"Não achei o card {codigo}.")
+    try:
+        httpx.get("http://127.0.0.1:8765/api/projects", timeout=5)
+    except Exception:  # noqa: BLE001
+        raise SystemExit("O servidor do editor não está rodando (LaunchAgent com.kronos.editor-videos ou ./iniciar.sh).")
+    if arquivo is None:
+        ja = [p for p in (json.loads(f.read_text()) for f in PROJECTS.glob("*/project.json"))
+              if p.get("roteiro") == codigo and "gravação" in (p.get("name") or "")]
+        if ja:
+            raise SystemExit("Já existe projeto da gravação: " + ", ".join(f"{p['id']} ({p.get('name')})" for p in ja)
+                             + "\nPara criar outro mesmo assim, passe o arquivo: gravacao " + codigo + " <arquivo>")
+        pasta = roteiros.find_folder(codigo)
+        bruto = (pasta / "bruto") if pasta else None
+        brutos = sorted(f for f in bruto.iterdir() if f.suffix.lower() in (".mov", ".mp4", ".m4v")) if bruto and bruto.is_dir() else []
+        if not brutos:
+            raise SystemExit(f"Nenhuma gravação em {bruto or 'pasta ' + codigo + ' do Drive'}/ — passe o arquivo.")
+        if len(brutos) > 1:
+            print("Mais de uma gravação em bruto/:")
+            for f in brutos:
+                print(f"  {f.stat().st_size / 1e6:8.0f} MB  {f}")
+            raise SystemExit("Passe a certa (gravacao " + codigo + " <arquivo>) — várias tomadas: junte pela tela inicial.")
+        arquivo = brutos[0]
+    texto = re.sub(r"\*\*|\[[^\]]*\]", "", "\n".join(str(r.get(k) or "") for k in ("hook", "body", "cta")))
+    nomes = []
+    for m in re.finditer(r"[A-ZÀ-Ý][\wÀ-ÿ'’-]+(?:\s+(?:de |da |do |dos |das |van |von |e )?[A-ZÀ-Ý][\wÀ-ÿ'’-]+)*", texto):
+        antes = texto[:m.start()].rstrip(" \"“'(—–-")
+        if antes and antes[-1] not in ".!?:…\n" and m.group(0) not in nomes and len(m.group(0)) > 2:
+            nomes.append(m.group(0))      # maiúscula no MEIO da frase = nome próprio (Cialdini, Arizona, Penn State)
+    if nomes:
+        print("Vocabulário:", transcribe.add_vocabulary(nomes) or "(já estavam)")
+    curto = re.sub(r"\s+", " ", (r.get("title") or codigo)).split("(")[0].strip()[:40]
+    print(f"Criando o projeto a partir de {arquivo} (transcrição: alguns minutos)…", flush=True)
+    pid = montar_roteiro.criar_projeto(str(arquivo), f"{codigo} · {curto} · gravação")
+    shutil.copyfile(ROOT / "backgrounds" / "fundo_escritorio.jpg", pdir(pid) / "assets" / "fundo_escritorio.jpg")
+
+    def liga(p):
+        p["roteiro"] = codigo
+        p["settings"].update({"bg_scene": "file:fundo_escritorio.jpg", "bg_blur": 7.0, "smooth_zoom": False,
+                              "scene_transition": "none"})
+    update(pid, liga)
+    plano = ROOT / "roteiros" / "edicao" / f"{codigo}.json"
+    print(f"\nPROJETO {pid} pronto ({load(pid)['source'].get('duration', 0):.0f} s) e ligado ao {codigo}.\n"
+          f"Próximos passos (skill gravacao-nova):\n"
+          f"  1. ver {pid}  → transcrição INTEIRA × roteiro (texto/trecho; reouvir as (?) com o large-v3)\n"
+          f"  2. comentarios {codigo}  → os 🎬 entram nesta edição\n"
+          f"  3. plano {'(já existe: ' + str(plano.relative_to(ROOT)) + ' — revise)' if plano.exists() else '→ escrever ' + str(plano.relative_to(ROOT))}\n"
+          f"  4. aplicar-edicao {pid} {codigo} → recorte-hq {pid} → fundo {pid} file:fundo_escritorio.jpg\n"
+          f"  5. auditar {pid} (0 ✗) → amostra + folhas de quadros → avisar que está no editor (sem exportar)")
 
 
 def cmd_auditar(pid):
@@ -772,7 +836,7 @@ COMMANDS = {
     "preencher": cmd_preencher, "formatos": cmd_formatos, "usar-formato": cmd_usar_formato,
     "exportar": cmd_exportar,
     "entregar": cmd_entregar,
-    "auditar": cmd_auditar,
+    "auditar": cmd_auditar, "gravacao": cmd_gravacao,
     "clone": cmd_clone,
     "agenda": cmd_agenda, "agendar": cmd_agendar, "capas": cmd_capas, "desempenho": cmd_desempenho,
 }

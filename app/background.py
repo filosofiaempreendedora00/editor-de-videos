@@ -10,6 +10,7 @@ Como fica realista (sem gerar imagem por IA — foto REAL, que engana o olho):
 - a cor final (grade/look) é aplicada por cima de tudo — você e o fundo ficam com a mesma "luz".
 """
 import json
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -77,6 +78,11 @@ def plate_path(project, pdir):
         return None
     if s.startswith("file:"):
         p = Path(pdir) / "assets" / s[5:]
+        if not p.exists():                 # o cenário padrão dele (fundo_escritorio.jpg) mora em backgrounds/: copia
+            q = BG_DIR / s[5:]             # para o projeto em vez de sair SEM fundo trocado (03/12)
+            if q.is_file():
+                p.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(q, p)
         return p if p.exists() else None
     return ensure_plate(s)
 
