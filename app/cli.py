@@ -636,16 +636,26 @@ def cmd_roteiros(codigo=""):
                     print(f"\n--- {k} ---\n{r[k]}")
 
 
-def cmd_comentarios(codigo, quais="abertos"):
-    """Comentários do Roberto no roteiro (💬 copy e 🎬 edição), com id para resolver."""
+def cmd_comentarios(codigo="todos", quais="abertos"):
+    """Comentários do Roberto no roteiro (💬 copy e 🎬 edição), com id para resolver. Sem código (ou "todos") = todos os
+    cards com 💬 aberto, para ajustar em massa. Comentário do campo "geral" = feedback sobre o roteiro INTEIRO (falado)."""
     from . import roteiros
-    r = next((x for x in roteiros.load() if x["code"] == codigo), None)
-    for c in (r or {}).get("comments", []):
-        if quais == "abertos" and c["status"] != "aberto":
+    todos = codigo.lower() == "todos"
+    n = 0
+    for r in roteiros.load():
+        if not todos and r["code"] != codigo.upper():
             continue
-        tag = "🎬 EDIÇÃO" if c["kind"] == "edicao" else "💬 COPY"
-        print(f"[{c['id']}] {tag} ({c['field']}, {c['status']})  \"{c['quote']}\"\n    → {c['text']}" +
-              (f"\n    ✓ {c['resolution']}" if c.get("resolution") else ""))
+        cs = [c for c in r.get("comments", []) if (quais != "abertos" or c["status"] == "aberto") and not (todos and c["kind"] == "edicao")]
+        if todos and cs:
+            print(f"\n=== {r['code']} [{r['status']}] {r['title']}")
+        for c in sorted(cs, key=lambda c: c["field"] != "geral"):
+            n += 1
+            tag = "🎬 EDIÇÃO" if c["kind"] == "edicao" else "💬 COPY"
+            alvo = "ROTEIRO INTEIRO" if c["field"] == "geral" else f"\"{c['quote']}\""
+            print(f"[{c['id']}] {tag} ({c['field']}, {c['status']})  {alvo}\n    → {c['text']}" +
+                  (f"\n    ✓ {c['resolution']}" if c.get("resolution") else ""))
+    if not n:
+        print("Nenhum comentário aberto.")
 
 
 def cmd_resolver(codigo, cid, resolucao=""):

@@ -140,7 +140,7 @@ def edit(code, changes):
 
 
 # ---------------------------------------------------------------- comentários (estilo Google Docs)
-# r["comments"] = [{id, kind: "copy"|"edicao", field: hook|body|cta|moral, quote, ctx, text, status: aberto|resolvido,
+# r["comments"] = [{id, kind: "copy"|"edicao", field: hook|body|cta|moral|geral (roteiro inteiro, sem quote), quote, ctx, text, status: aberto|resolvido,
 #                   created, resolved, resolution}]. Cada comentário também vai para roteiros/comentarios.jsonl —
 # o corpus das "broncas" dele, que entra no briefing dos próximos roteiros (aprendizado específico).
 COMMENTS_LOG = DIR / "comentarios.jsonl"
@@ -198,7 +198,7 @@ def comments_corpus(kind="copy", limit=40):
             if c.get("kind") == kind:
                 out.append((c.get("created", ""), r["code"], c))
     out.sort(key=lambda x: x[0], reverse=True)
-    return [f'- {code} · "{c["quote"][:140]}" → {c["text"]}' + (f' (feito: {c["resolution"]})' if c.get("resolution") else "")
+    return [f'- {code} · ' + (f'"{c["quote"][:140]}"' if c.get("quote") else "ROTEIRO INTEIRO") + f' → {c["text"]}' + (f' (feito: {c["resolution"]})' if c.get("resolution") else "")
             for _, code, c in out[:limit]]
 
 

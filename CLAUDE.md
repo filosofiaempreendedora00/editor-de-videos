@@ -398,6 +398,10 @@ Processo de 3 etapas do usuário:
   `resolver V0NN <id> "o que fiz"` → registre o aprendizado geral em `roteiros.learn` (e no padrão, se for regra).
   Os 🎬 ficam abertos até a edição do vídeo: o montador/edição os segue e resolve.
   A gaveta sempre busca a versão do disco ao abrir, e o servidor recusa (409) salvar texto a partir de versão velha.
+  FEEDBACK FALADO (08/12): "🎙 Falar do roteiro todo" no topo da coluna = comentário do campo `geral` (roteiro inteiro, sem
+  trecho); "🎙 Falar" na barra da seleção = só aquele trecho; os dois já abrem com o microfone ligado (ditado ao vivo) e
+  entram com "OK, salvar". Até o OK o texto fica de rascunho no navegador, por card. "Ajusta os roteiros que eu comentei"
+  = `comentarios` SEM código (todos os cards com 💬 aberto) → ajuste em massa (skill escrever-roteiro §9).
 - Importar texto de um Google Docs que está na pasta do vídeo: botão na tela / `roteiros.import_gdoc` (doc
   compartilhado por link). V001 já importado.
 

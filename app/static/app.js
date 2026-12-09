@@ -425,7 +425,7 @@ async function rtRefresh(code) {
   return false;
 }
 async function openRt(code) {
-  if (rt.sel !== code) { rtCompose = null; rtActive = null; }
+  if (rt.sel !== code) { rtCompose = rtDraftLoad(code); rtActive = null; }
   rt.sel = code;
   $('#rt-drawer').classList.remove('hidden');
   renderRtEditor();
@@ -436,7 +436,8 @@ window.addEventListener('focus', async () => {
   if (!rt.sel || $('#rt-drawer')?.classList.contains('hidden') || Object.keys(rtPending).length) return;
   if (await rtRefresh(rt.sel)) { renderRtEditor(); $('#rt-saved') && ($('#rt-saved').textContent = '↻ atualizado'); }
 });
-function closeRt() { rt.sel = null; $('#rt-drawer').classList.add('hidden'); renderBoard(); }
+function closeRt() { if (rtCompose && ditOn(rtCompose.el)) ditStop(true);      // fechou falando: desliga o microfone (o texto fica no rascunho)
+  rt.sel = null; $('#rt-drawer').classList.add('hidden'); renderBoard(); }
 
 async function checkRtDocs(code) {
   // tem Google Docs na pasta do vídeo e o roteiro ainda não foi copiado de lá? oferece importar
@@ -465,7 +466,7 @@ function renderRtEditor() {
   const words = [r.hook, r.body, r.cta].join(' ').split(/\s+/).filter(Boolean).length;
   const review = r.status === 'rascunho' || r.archived ? `<div class="rt-review ${r.archived ? '' : 'pending'}">
       ${r.archived ? '' : `<span class="rt-pending-tag">⏳ ${(r.versions || []).length ? 'Reescrito — ' : ''}ainda NÃO aprovado</span>`}
-      <span class="rt-review-hint">${r.archived ? 'Descartado.' : 'Comente trechos selecionando o texto (💬 / 🎬).'}</span>
+      <span class="rt-review-hint">${r.archived ? 'Descartado.' : 'Fale do roteiro todo em Comentários (🎙) ou selecione um trecho para falar só dele.'}</span>
       ${r.archived ? '<button class="rf-back" data-review="restaurar">↺ Restaurar</button>' :
         '<button class="rf-back danger" data-review="descartar">Descartar</button><button class="rf-btn" data-review="aprovar">✓ Aprovar</button>'}</div>` : '';
   const prodOk = !['ideia', 'ideia_aprovada', 'rascunho'].includes(r.status);    // nessa fase, só o texto (pedido dele)
@@ -500,7 +501,7 @@ function renderRtEditor() {
             <em>${esc(plainRt(v.hook || v.body).slice(0, 90))}…</em><button class="rf-link" data-version="${i}">restaurar</button></div>`).join('')}</details>` : ''}</div>
     </div><aside class="rt-rail" id="rt-rail"></aside></div>
     <div id="rt-pop" class="rt-pop hidden"></div>
-    <div id="rt-selbar" class="rt-selbar hidden"><button data-mk="copy">💬 Comentar</button><button data-mk="edicao">🎬 Sugerir edição</button></div>
+    <div id="rt-selbar" class="rt-selbar hidden"><button data-mk="copy" data-falar="1">🎙 Falar</button><button data-mk="copy">💬 Comentar</button><button data-mk="edicao">🎬 Sugerir edição</button></div>
     ${prodOk ? `<details class="rt-prod"><summary>🎬 Produção <span>legenda, notas${(r.ativos || []).length ? `, ativos ${nAch}/${r.ativos.length}` : ''}, projeto</span></summary>
       <div class="rt-field"><label>Legenda do post</label><textarea data-k="caption" rows="3">${esc(r.caption || '')}</textarea></div>
       <div class="rt-field"><label>Notas <span>B-roll, provas na tela, o que confirmar</span></label><textarea data-k="notes" rows="4">${esc(r.notes)}</textarea></div>
@@ -647,7 +648,10 @@ function ditLive(ta, b) {
     } else toast('Ditado ao vivo parou (' + ev.error + ') — o que já entrou ficou na caixa.', true, 6000);
   };
   r.onend = () => {
-    if (st.on && dit.live === st) { try { r.start(); } catch {} return; }   // o Chrome encerra sozinho depois de pausas longas
+    if (st.on && dit.live === st) {        // o Chrome encerra sozinho depois de pausas longas: guarda o parcial e continua
+      if (st.inter.trim()) { st.fin += (st.fin ? ' ' : '') + st.inter.trim(); st.inter = ''; }
+      try { r.start(); } catch {} return;
+    }
     ditLiveEnd(st);
   };
   try { r.start(); } catch (e) { dit.semLive = true; return ditToggle(ta, b); }
@@ -660,7 +664,13 @@ function ditLiveEnd(st) {
   if (st.ended) return;
   st.ended = true;
   clearInterval(dit.timer);
-  if (st.keep === false) { if (document.body.contains(st.ta)) st.ta.value = st.orig; }
+  if (st.keep === false) {
+    if (document.body.contains(st.ta)) {
+      const dito = st.ta.value, por = v => { st.ta.value = v; st.ta.dispatchEvent(new Event('input', { bubbles: true })); };
+      por(st.orig);
+      if (dito.length - st.orig.length > 60) toast('Ditado desfeito.', false, 9000, { label: 'Recuperar', fn: () => document.body.contains(st.ta) && por(dito) });   // Esc sem querer numa fala longa
+    }
+  }
   else { st.fin += (st.fin && st.inter ? ' ' : '') + st.inter.trim(); st.inter = ''; st.render(); }
   st.btn.classList.remove('rec'); st.btn.innerHTML = DIT_LABEL;
   if (dit.live === st) dit.live = null;
@@ -723,6 +733,7 @@ function ditStop(keep = true) {
   })();
   return dit.busy.finally(() => { dit.busy = null; });
 }
+const ditOn = el => !!((dit.live || dit.rec || dit.busy) && el?.contains(dit.ta));      // o microfone está ligado nesta caixa?
 function ditInsert(ta, text) {
   if (!document.body.contains(ta)) return;
   const a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? a;
@@ -770,9 +781,64 @@ function rtMarks(r) {
   }
   CSS.highlights.set('rt-com', hc); CSS.highlights.set('rt-ed', he); CSS.highlights.set('rt-act', ha);
 }
+// 08/12 ("clico num botão, abro o microfone e, à medida que eu vou falando, vai escrevendo… um feedback geral sobre o texto
+// inteiro, ou seleciono uma parte"): feedback FALADO. 🎙 no topo da coluna = roteiro inteiro (field "geral", sem trecho);
+// 🎙 na barra da seleção = só aquele trecho. A caixa é UM nó que sobrevive às remontagens da coluna (antes, clicar noutro
+// comentário ou voltar para a aba apagava o que ele tinha falado) e o texto fica de rascunho no navegador até o OK.
+const rtDraftKey = code => 'rt-feedback:' + code;
+function rtDraftLoad(code) {
+  try { const d = JSON.parse(localStorage.getItem(rtDraftKey(code))); return d?.text?.trim() ? d : null; } catch { return null; }
+}
+function rtDraftSave(code, c) {
+  try {
+    if (c?.text?.trim()) localStorage.setItem(rtDraftKey(code), JSON.stringify({ kind: c.kind, field: c.field, quote: c.quote, ctx: c.ctx, text: c.text }));
+    else localStorage.removeItem(rtDraftKey(code));
+  } catch {}
+}
+const rtQuote = c => c.field === 'geral' ? '<div class="rt-cm-all">Roteiro inteiro</div>' : `<q>${esc(c.quote.length > 160 ? c.quote.slice(0, 160) + '…' : c.quote)}</q>`;
+function rtComposeEl(c, code) {
+  if (c.el) return c.el;
+  const el = c.el = document.createElement('div'), geral = c.field === 'geral';
+  el.className = `rt-cm compose ${c.kind}`;
+  el.innerHTML = `<div class="rt-cm-h"><span class="rt-cm-k">${geral ? '💬 Feedback geral' : c.kind === 'edicao' ? '🎬 Sugestão de edição' : '💬 Comentário na copy'}</span></div>
+    ${rtQuote(c)}
+    <textarea id="rt-cm-text" rows="${geral ? 6 : 3}" placeholder="${geral ? 'Fale ou escreva tudo o que você achou do roteiro…' : c.kind === 'edicao' ? 'Como esse trecho deve aparecer no vídeo? (ex.: print do post na tvzinha, B-roll da lavanderia, zoom no rosto…)' : 'O que te incomodou / como você quer?'}"></textarea>
+    <div class="rt-cm-act"><button class="rf-back" id="rt-cm-cancel">Cancelar</button><button class="rf-btn" id="rt-cm-save">OK, salvar</button></div>`;
+  const ta = el.querySelector('textarea');
+  ta.value = c.text || '';
+  ta.addEventListener('input', () => {
+    c.text = ta.value; rtDraftSave(code, c);
+    if (ditOn(el)) setTimeout(() => { ta.scrollTop = ta.scrollHeight; }, 0);       // falando: a última frase sempre à vista
+  });
+  micAttach(ta, el.querySelector('.rt-cm-act'));
+  return el;
+}
+async function rtComposeOpen(info, falar) {
+  // já havia um feedback com texto aberto: guarda como comentário antes de abrir o outro (nada se perde)
+  if (rtCompose) {
+    if (ditOn(rtCompose.el)) await ditStop(true);
+    if (rtCompose?.text?.trim() && !await rtCommentSave()) return;
+  }
+  const { rect, ...c } = info;
+  rtCompose = { text: '', ...c };
+  renderRail(rt.items.find(x => x.code === rt.sel));
+  const ta = rtCompose.el.querySelector('textarea');
+  rtCompose.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  ta.focus({ preventScroll: true });
+  if (falar) ditToggle(ta, rtCompose.el.querySelector('.mic-btn'));
+}
+function rtComposeClose() {
+  if (!rtCompose) return;
+  if (rtCompose.text?.trim() && !confirm('Descartar este feedback?')) return;
+  if (ditOn(rtCompose.el)) ditStop(false);
+  rtDraftSave(rt.sel, null);
+  rtCompose = null;
+  renderRail(rt.items.find(x => x.code === rt.sel));
+}
 function renderRail(r) {
   const rail = $('#rt-rail');
   if (!rail || !r) return;
+  const foco = rtCompose?.el?.contains(document.activeElement);
   const all = r.comments || [], open = all.filter(c => c.status === 'aberto'), done = all.filter(c => c.status !== 'aberto');
   const card = c => `<div class="rt-cm ${c.kind} ${c.status !== 'aberto' ? 'done' : ''} ${c.id === rtActive ? 'on' : ''}" data-cid="${esc(c.id)}">
       <div class="rt-cm-h"><span class="rt-cm-k">${c.kind === 'edicao' ? '🎬 Edição' : '💬 Copy'}</span>
@@ -780,22 +846,25 @@ function renderRail(r) {
         ${c.status === 'aberto' ? `<button class="rf-link" data-cres="${esc(c.id)}" title="Marcar como resolvido">✓</button>`
           : `<button class="rf-link" data-creopen="${esc(c.id)}" title="Reabrir">↺</button>`}
         <button class="rf-link" data-cdel="${esc(c.id)}" title="Apagar">🗑</button></div>
-      <q>${esc(c.quote.length > 160 ? c.quote.slice(0, 160) + '…' : c.quote)}</q>
+      ${rtQuote(c)}
       <p>${esc(c.text)}</p>
       ${c.resolution ? `<div class="rt-cm-res">✓ ${esc(c.resolution)}</div>` : ''}</div>`;
   rail.innerHTML = `<div class="rt-rail-h">Comentários <span>${open.length ? `${open.length} aberto${open.length > 1 ? 's' : ''}` : 'nenhum aberto'}</span></div>
-    ${rtCompose ? `<div class="rt-cm compose ${rtCompose.kind}"><div class="rt-cm-h"><span class="rt-cm-k">${rtCompose.kind === 'edicao' ? '🎬 Sugestão de edição' : '💬 Comentário na copy'}</span></div>
-      <q>${esc(rtCompose.quote.length > 160 ? rtCompose.quote.slice(0, 160) + '…' : rtCompose.quote)}</q>
-      <textarea id="rt-cm-text" rows="3" placeholder="${rtCompose.kind === 'edicao' ? 'Como esse trecho deve aparecer no vídeo? (ex.: print do post na tvzinha, B-roll da lavanderia, zoom no rosto…)' : 'O que te incomodou / como você quer?'}"></textarea>
-      <div class="rt-cm-act"><button class="rf-back" id="rt-cm-cancel">Cancelar</button><button class="rf-btn" id="rt-cm-save">Comentar</button></div></div>` : ''}
+    ${rtCompose ? '' : `<div class="rt-geral"><button class="rf-btn" data-geral="falar">🎙 Falar do roteiro todo</button>
+      <button class="rf-link" data-geral="escrever">ou escrever</button></div>`}
     ${(() => {
-      const oc = open.filter(c => c.kind !== 'edicao'), oe = open.filter(c => c.kind === 'edicao');
-      if (!oc.length && !oe.length) return rtCompose ? '' : '<p class="rt-rail-empty">Selecione um trecho do texto para comentar a copy ou sugerir como ele deve ficar na edição.</p>';
+      const oc = open.filter(c => c.kind !== 'edicao').sort((a, b) => (b.field === 'geral') - (a.field === 'geral')), oe = open.filter(c => c.kind === 'edicao');
+      if (!oc.length && !oe.length) return rtCompose ? '' : '<p class="rt-rail-empty">Para falar só de uma parte, selecione o trecho no texto.</p>';
       return (oc.length ? `<div class="rt-rail-g">💬 Copy <span>${oc.length}</span></div>` + oc.map(card).join('') : '')
         + (oe.length ? `<div class="rt-rail-g ed">🎬 Edição <span>${oe.length} · guardadas para a montagem do vídeo</span></div>` + oe.map(card).join('') : '');
     })()}
     ${done.length ? `<details class="rt-rail-done"><summary>Histórico (${done.length} resolvido${done.length > 1 ? 's' : ''})</summary>${done.map(card).join('')}</details>` : ''}`;
-  if (rtCompose) { setTimeout(() => $('#rt-cm-text')?.focus(), 0); micAttach($('#rt-cm-text'), rail.querySelector('.rt-cm-act')); }
+  if (rtCompose) {
+    const el = rtComposeEl(rtCompose, r.code), ta = el.querySelector('textarea');
+    rail.querySelector('.rt-rail-h').after(el);
+    autosize(ta);
+    if (foco) ta.focus({ preventScroll: true });
+  }
   rtMarks(r);
 }
 function rtSelInfo() {
@@ -815,19 +884,32 @@ function rtSelbar() {
   if (!info) { bar.classList.add('hidden'); return; }
   const ed = $('#rt-editor'), er = ed.getBoundingClientRect();
   bar.classList.remove('hidden');
-  bar.style.left = Math.max(8, info.rect.left - er.left + info.rect.width / 2 - bar.offsetWidth / 2) + 'px';
+  bar.style.left = Math.max(8, Math.min(ed.clientWidth - bar.offsetWidth - 8, info.rect.left - er.left + info.rect.width / 2 - bar.offsetWidth / 2)) + 'px';
   let top = info.rect.top - er.top - bar.offsetHeight - 8;
   if (top < 4) top = info.rect.bottom - er.top + 8;           // sem espaço em cima: aparece embaixo da seleção
   bar.style.top = (top + ed.scrollTop) + 'px';
   bar._info = info;
 }
 async function rtCommentSave() {
-  const text = $('#rt-cm-text')?.value.trim();
-  if (!text || !rtCompose) return;
-  const { rect, ...body } = rtCompose;
-  const r = await api(`/api/roteiros/${rt.sel}/comments`, { method: 'POST', json: { ...body, text } });
-  Object.assign(rt.items.find(x => x.code === rt.sel), r);
-  rtCompose = null; renderRail(r);
+  // OK, salvar: se ele ainda está falando, para e espera a última frase entrar. Devolve true se salvou.
+  const c = rtCompose, code = rt.sel;
+  if (!c || c.saving) return false;
+  const b = c.el.querySelector('#rt-cm-save');
+  c.saving = b.disabled = true;
+  try {
+    if (ditOn(c.el)) await ditStop(true);
+    const text = c.el.querySelector('textarea').value.trim();
+    if (!text) { toast('Fale ou escreva o feedback antes de salvar.', true); return false; }
+    const { kind, field, quote, ctx } = c;
+    const r = await api(`/api/roteiros/${code}/comments`, { method: 'POST', json: { kind, field, quote, ctx, text } });
+    Object.assign(rt.items.find(x => x.code === code), r);
+    rtDraftSave(code, null);
+    if (rtCompose === c) rtCompose = null;
+    if (rt.sel === code) renderRail(r);
+    toast(`Feedback salvo no ${code}. Quando terminar, é só me pedir para ajustar.`);
+    return true;
+  } catch (e) { toast('Não salvei: ' + e.message + ' — o texto continua na caixa.', true, 7000); return false; }
+  finally { c.saving = b.disabled = false; }
 }
 async function rtCommentEdit(cid, changes) {
   const r = await api(`/api/roteiros/${rt.sel}/comments/${cid}`, { method: 'PATCH', json: changes });
@@ -861,15 +943,17 @@ function rtCommentEvents(ed) {
   ed.addEventListener('mousedown', e => { if (e.target.closest('#rt-selbar')) e.preventDefault(); });
   ed.addEventListener('input', e => { if (e.target.closest?.('.rt-rich')) { const r = rt.items.find(x => x.code === rt.sel); r && rtMarks(r); } });
   ed.addEventListener('keydown', e => {
-    if (e.target.id === 'rt-cm-text' && e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); (dit.rec || dit.live || dit.busy ? ditStop(true) : Promise.resolve()).then(rtCommentSave); }
-    if (e.target.id === 'rt-cm-text' && e.key === 'Escape') { e.stopPropagation(); if (dit.rec || dit.live) return ditStop(false); rtCompose = null; renderRail(rt.items.find(x => x.code === rt.sel)); }
+    if (e.target.id === 'rt-cm-text' && e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); rtCommentSave(); }
+    if (e.target.id === 'rt-cm-text' && e.key === 'Escape') { e.stopPropagation(); if (dit.rec || dit.live) return ditStop(false); rtComposeClose(); }
   });
   ed.addEventListener('click', e => {
     const r = rt.items.find(x => x.code === rt.sel);
     const mk = e.target.closest('#rt-selbar [data-mk]');
-    if (mk) { const info = $('#rt-selbar')._info; if (!info) return; rtCompose = { kind: mk.dataset.mk, ...info }; $('#rt-selbar').classList.add('hidden'); getSelection().removeAllRanges(); return renderRail(r); }
+    if (mk) { const info = $('#rt-selbar')._info; if (!info) return; $('#rt-selbar').classList.add('hidden'); getSelection().removeAllRanges(); return rtComposeOpen({ kind: mk.dataset.mk, ...info }, !!mk.dataset.falar); }
+    const ge = e.target.closest('[data-geral]');
+    if (ge) return rtComposeOpen({ kind: 'copy', field: 'geral', quote: '', ctx: '' }, ge.dataset.geral === 'falar');
     if (e.target.closest('#rt-cm-save')) return rtCommentSave();
-    if (e.target.closest('#rt-cm-cancel')) { rtCompose = null; return renderRail(r); }
+    if (e.target.closest('#rt-cm-cancel')) return rtComposeClose();
     const res = e.target.closest('[data-cres]'); if (res) return rtCommentEdit(res.dataset.cres, { status: 'resolvido' });
     const reo = e.target.closest('[data-creopen]'); if (reo) return rtCommentEdit(reo.dataset.creopen, { status: 'aberto' });
     const del = e.target.closest('[data-cdel]'); if (del) { if (confirm('Apagar este comentário?')) rtCommentEdit(del.dataset.cdel, { delete: true }); return; }
