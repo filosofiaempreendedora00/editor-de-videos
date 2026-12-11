@@ -222,7 +222,9 @@ AI_TELLS = ["a ciência confirma", "a ciência mostra", "estudos mostram", "pesq
             "a ordem chegou", "guarda esse anúncio", "tem um número que prova", "é aí que entra", "isso é seu",
             "no banho", "reunião sem pauta", "pode me ligar quando puder",
             # 01/11: CTA com jogo hipotético montado ("ninguém falaria isso, muito forçado")
-            "tivesse que completar", "completar a frase", "complete a frase"]
+            "tivesse que completar", "completar a frase", "complete a frase",
+            # 10/12 (V024–V027): expressão figurada pronta pra colorir um fato = "muita cara de IA"
+            "nó no estômago", "do buraco", "numa gaveta", "pagar mico", "brinquedo de nerd", "não engana ninguém"]
 
 # conectivos com que ELE costura as frases (45–58% das frases das versões finais dele começam assim)
 CONECTIVOS = ("e ", "mas ", "porque ", "então ", "até que ", "só que ", "a partir daí", "inclusive", "não à toa",
