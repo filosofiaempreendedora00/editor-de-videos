@@ -51,14 +51,17 @@ def api_available():
     return bool(os.environ.get("ANTHROPIC_API_KEY", "").strip())
 
 
-def _examples(limit=3):
-    """Roteiros do Roberto já aprovados (os mais recentes primeiro): são a melhor referência de tom."""
-    # os DESTAQUES entram inteiros em destaques_block (peso maior); aqui ficam os demais aprovados
+PESO_DESTAQUE = 3      # 10/12, pedido dele: cada destaque pesa como ~3 publicados ("consideravelmente mais", não absoluto)
+
+
+def _examples(limit=None):
+    """Roteiros do Roberto já aprovados, todos (os mais recentes primeiro): a base de voz, com peso 1 cada. Os DESTAQUES
+    entram inteiros em destaques_block, com peso PESO_DESTAQUE (10/12: "não descarte o peso dos publicados")."""
     ok = [r for r in roteiros.load() if r["status"] in ("aprovado", "preeditado", "gravado", "editado", "publicado")
           and not r.get("archived") and (r.get("body") or r.get("hook"))]
     ok.sort(key=lambda r: r["code"], reverse=True)
     out = []
-    for r in ok[:limit]:
+    for r in ok[:limit] if limit else ok:
         out.append(f"### {r['code']} — {r['title']}\nHOOK: {r.get('hook', '')}\n\nBODY:\n{r.get('body', '')}\n\nCTA: {r.get('cta', '')}"
                    + (f"\n\n(Comentário do Roberto ao aprovar: {r['feedback']})" if r.get("feedback") else ""))
     return "\n\n".join(out)
@@ -74,6 +77,53 @@ def destaques_block():
         out.append(f"{crivo.destaque_resumo(r)}\n\n**Roteiro (como foi ao ar):**\nHOOK: {r.get('hook', '')}\n\n"
                    f"BODY:\n{r.get('body', '')}\n\nCTA: {r.get('cta', '')}")
     return "\n\n---\n\n".join(out)
+
+
+_NUM = re.compile(r"\d[\d.,]*|%|\b(?:mil|milh(?:ão|ões)|bilh(?:ão|ões)|por cento|dobro|metade|vezes|dois|duas|três|"
+                  r"quatro|cinco|seis|sete|oito|nove|dez|onze|doze|catorze|quinze|vinte|trinta|cinquenta|cem)\b", re.I)
+_ESTUDO = re.compile(r"\b(?:pesquisas?|pesquisador\w*|estudos?|universidade|cientistas?|neurocientista|experimento)\b", re.I)
+
+
+def medidas(r):
+    """O que dá para medir num roteiro (para comparar destaques × publicados × o rascunho novo)."""
+    hook, raw, cta = r.get("hook") or "", r.get("body") or "", r.get("cta") or ""
+    body = re.sub(r"\*\*", "", raw)
+    sents = [x.strip() for x in re.split(r"(?<=[.!?…])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ\"“])|\n+", body) if x.strip()]
+    texto = hook + " " + body
+    return {"gancho": len(hook.split()), "palavras": len(re.findall(r"\w+", texto)),
+            "conectivo": round(100 * sum(x.lower().startswith(CONECTIVOS) for x in sents) / max(1, len(sents))),
+            "anos": len(re.findall(r"\b(?:1[0-9]{3}|20[0-9]{2})\b", texto)), "numeros": len(_NUM.findall(texto)),
+            "falas": len(re.findall(r"[\"“][^\"”]{3,}[\"”]", body)), "estudo": len(_ESTUDO.findall(body)),
+            "cta_pergunta": int("?" in cta)}
+
+
+DNA_ROTULOS = (("gancho", "palavras no gancho"), ("palavras", "palavras no total"), ("conectivo", "% de frases que começam com conectivo"),
+               ("anos", "anos citados"), ("numeros", "menções numéricas"), ("falas", "falas diretas (entre aspas)"),
+               ("estudo", "citações de pesquisa/estudo"), ("cta_pergunta", "CTA é uma pergunta (1 = sim)"))
+
+
+def dna_metricas():
+    """Tabela viva: média dos ✦ destaques × média dos publicados × o alvo ponderado (destaque pesa PESO_DESTAQUE).
+    Muda sozinha quando ele move um card para Destaques."""
+    rs = [r for r in roteiros.load() if not r.get("archived") and (r.get("body") or "").strip()]
+    dest = [medidas(r) for r in rs if r["status"] == "destaque"]
+    pub = [medidas(r) for r in rs if r["status"] in ("publicado", "editado")]
+    if not dest or not pub:
+        return ""
+    med = lambda xs, k: sum(x[k] for x in xs) / len(xs)
+    pd, pp = PESO_DESTAQUE * len(dest), len(pub)
+    linhas = [f"| medida | ✦ destaques ({len(dest)}) | publicados ({len(pub)}) | alvo ponderado (destaque ×{PESO_DESTAQUE}) |",
+              "|---|---|---|---|"]
+    for k, rot in DNA_ROTULOS:
+        a, b = med(dest, k), med(pub, k)
+        linhas.append(f"| {rot} | {a:.1f} (de {min(x[k] for x in dest)} a {max(x[k] for x in dest)}) | {b:.1f} | {(a * pd + b * pp) / (pd + pp):.1f} |")
+    return "\n".join(linhas)
+
+
+def dna_block():
+    doc = roteiros.doc_read("destaques")["text"].strip()
+    tab = dna_metricas()
+    return (doc + ("\n\n**Medidas de hoje** (geradas de todos os cards; o rascunho novo deve ficar perto do alvo, sem virar meta):\n" + tab if tab else "")) if doc or tab else ""
 
 
 def brief(idea):
@@ -112,13 +162,15 @@ Roberto (tamanho, um fio só, fim curto e amarrado ao gancho).
 ## Comentários do Roberto nos roteiros (trecho → o que ele disse) — as broncas mais específicas; NÃO repita esses erros
 {broncas}
 
-## ✦ VÍDEOS DESTAQUE — o que MAIS funcionou com o público dele (PESO MÁXIMO, acima de tudo abaixo)
-Estes vídeos performaram muito acima da média (comentários, seguidores, views). Antes de escrever, descubra POR QUE
-funcionaram — a força do gancho (frase + o que aparece na tela), o tipo de história, o contraste, o ritmo, o fecho — e
-aplique esses PRINCÍPIOS em cada roteiro novo com mais peso que os outros aprovados. NUNCA copie: nem frases, nem o mesmo
-personagem, nem a mesma estrutura de cena por cena. Em cada roteiro, proponha em "ativos" um HOOK VISUAL tão forte
+## ✦ VÍDEOS DESTAQUE — o que MAIS funcionou com o público dele (PESO {PESO_DESTAQUE}× cada: maior, NÃO absoluto)
+Estes vídeos ficaram muito acima da média. Cada um pesa como ~{PESO_DESTAQUE} publicados: onde os destaques concordam entre
+si (o DNA abaixo, camada B), eles vencem; os publicados (mais abaixo) continuam valendo como base de voz e variedade
+(camada C). Aplique os PRINCÍPIOS; NUNCA copie: nem frases, nem o mesmo personagem, nem a sequência de cena. Em cada roteiro, proponha em "ativos" um HOOK VISUAL tão forte
 quanto o do destaque (uma imagem/vídeo real, concreto, que mostre o gancho acontecendo nos primeiros 3 s).
 {destaques_block() or '(nenhum vídeo destaque ainda)'}
+
+## ✦ DNA DOS DESTAQUES — a leitura dos padrões e como pesar (camadas A/B/C/D)
+{dna_block() or '(ainda sem análise)'}
 
 ## 1) Padrões das referências
 {pad}
@@ -126,7 +178,7 @@ quanto o do destaque (uma imagem/vídeo real, concreto, que mostre o gancho acon
 ## 2) Padrão Roberto — tom de voz (PRIORIDADE sobre os padrões das referências)
 {rob}
 
-## Roteiros que ele aprovou (imite o TOM e o ritmo — jamais as frases)
+## Roteiros publicados e aprovados — PESO 1 cada (a base da voz dele: imite o TOM e o ritmo, jamais as frases)
 {_examples() or '(ainda nenhum além dos acima)'}
 
 ## Outras anotações da inteligência
@@ -175,7 +227,9 @@ AI_TELLS = ["a ciência confirma", "a ciência mostra", "estudos mostram", "pesq
 # conectivos com que ELE costura as frases (45–58% das frases das versões finais dele começam assim)
 CONECTIVOS = ("e ", "mas ", "porque ", "então ", "até que ", "só que ", "a partir daí", "inclusive", "não à toa",
               "afinal", "pronto", "com isso", "assim", "aí ", "ou seja", "agora ", "por isso", "quando ", "repara",
-              "é justamente", "foi justamente", "daí", "depois", "anos depois", "hoje")
+              "é justamente", "foi justamente", "daí", "depois", "anos depois", "hoje",
+              # cola dele que faltava (skill escrever-roteiro §3.1/§4: "tanto que", "Isso porque, …", marcas de tempo)
+              "tanto que", "isso porque", "no fim", "com o tempo")
 
 
 def lint(d):
@@ -200,7 +254,7 @@ def lint(d):
     longos = [x[:40] for x in paras if len(_re.split(r"(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])", x.strip())) > 4]
     if longos:
         out.append(f"parágrafo com mais de 4 frases (blocão): {longos[:2]}")
-    cta = _re.sub(r"^\s*E você\?\s*", "", d.get("cta", ""))
+    cta = _re.sub(r"^\s*(?:mas\s+)?e (?:você|aí)\?\s*", "", d.get("cta", ""), flags=_re.I)
     if cta.count("?") > 1 or len(cta.split()) > 24:
         out.append("CTA com mais de uma pergunta ou longo demais (ele quer UMA pergunta, ~20 palavras)")
     hook = d.get("hook", "")
@@ -219,10 +273,20 @@ def lint(d):
     if _re.search(r"\b(?:1[0-9]{3}|20[0-9]{2})\b", " ".join([hook] + inicio)):
         out.append("ano no gancho ou na abertura (tese dele: gasta os segundos mais caros do vídeo) — comece por gente em cena")
     n = len(_re.findall(r"\w+", " ".join([hook, body])))
-    if not 250 <= n <= 470:
-        out.append(f"{n} palavras (aprovados recentes: 300–460)")
+    if not 250 <= n <= 480:
+        out.append(f"{n} palavras (aprovados recentes: 300–460; destaques: 354–477)")
     if raw.count("**") // 2 < 5:
         out.append("pouco negrito (~1 destaque por parágrafo, no jeito dele)")
+    # DNA dos destaques (10/12, roteiros/dna_destaques.md): avisos, não regras — a camada D pede motivo escrito nas notas
+    m = medidas(d)
+    if m["anos"]:
+        out.append(f"{m['anos']} ano(s) no texto: os destaques não têm nenhum. O ano faz falta à história?")
+    if m["numeros"] > 6:
+        out.append(f"{m['numeros']} menções numéricas: os destaques têm ~2 a 6 (a prova é o desfecho da história, não o dado)")
+    if m["estudo"]:
+        out.append("pesquisa/estudo no texto: os destaques não usam e ele 'não tem apego a pesquisadores' (só se ele trouxer)")
+    if (d.get("cta") or "").strip() and "?" not in d["cta"]:
+        out.append("CTA sem pergunta: os 3 destaques fecham com UMA pergunta aberta sobre o hábito de quem assiste")
     return out
 
 

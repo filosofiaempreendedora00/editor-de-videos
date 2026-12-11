@@ -465,7 +465,9 @@ def import_gdoc(code):
 
 # ------------------------------------------------------------------ inteligência em MD (padrões + padrão Roberto)
 DOCS = {"padroes": ("Padrões das referências", DIR / "padroes_referencias.md"),
-        "roberto": ("Padrão Roberto (tom de voz)", DIR / "padrao_roberto.md")}
+        "roberto": ("Padrão Roberto (tom de voz)", DIR / "padrao_roberto.md"),
+        # 10/12: o que os ✦ destaques têm que os publicados não têm, e como pesar (cada destaque ≈ 3 publicados)
+        "destaques": ("DNA dos destaques (peso maior, não absoluto)", DIR / "dna_destaques.md")}
 
 
 FORMATS = DIR / "formatos"

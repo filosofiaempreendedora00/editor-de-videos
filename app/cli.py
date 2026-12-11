@@ -693,6 +693,12 @@ def cmd_salvar_roteiros(idea_id, arquivo):
     print("Criados:", ", ".join(roteirista.save(idea_id, items)))
 
 
+def cmd_dna_destaques():
+    """Destaques × publicados: as medidas de cada grupo e o alvo ponderado (roteiros/dna_destaques.md tem a leitura)."""
+    from . import roteirista
+    print(roteirista.dna_metricas() or "Ainda não há destaque e publicado para comparar.")
+
+
 def cmd_checar_roteiro(code):
     """Checa um card (V0NN): vícios de IA (recusados ao salvar), trechos copiados e avisos de fluidez (escorregador)."""
     from . import roteiros, roteirista
@@ -831,7 +837,7 @@ def cmd_cerebro():
 
 COMMANDS = {
     "roteiros": cmd_roteiros, "roteiro-add": cmd_roteiro_add, "cerebro": cmd_cerebro, "remover-legenda": cmd_remover_legenda,
-    "fila-roteiros": cmd_fila_roteiros, "salvar-roteiros": cmd_salvar_roteiros, "checar-roteiro": cmd_checar_roteiro,
+    "fila-roteiros": cmd_fila_roteiros, "salvar-roteiros": cmd_salvar_roteiros, "checar-roteiro": cmd_checar_roteiro, "dna-destaques": cmd_dna_destaques,
     "ideias-ia": cmd_ideias_ia, "gosto": cmd_gosto,
     "tela-verde": cmd_tela_verde, "prints-soma": cmd_prints_soma, "destacar": cmd_destacar, "backup": cmd_backup, "recorte-hq": cmd_recorte_hq, "recorte-orelhas": cmd_recorte_orelhas, "duplicar": cmd_duplicar, "observacoes": cmd_observacoes, "resolver-obs": cmd_resolver_obs, "crivo": cmd_crivo, "montar-roteiro": cmd_montar_roteiro, "aplicar-edicao": cmd_aplicar_edicao, "comentarios": cmd_comentarios, "resolver": cmd_resolver, "destaques-roteiro": cmd_destaques_roteiro, "teste-sincronia": cmd_teste_sincronia, "estalo": cmd_estalo,
     "fundo": cmd_fundo,

@@ -330,7 +330,9 @@ aprovado (roteiro) → preeditado (vídeo MONTADO antes de ele gravar — `monta
 publicado → **destaque** (+ `archived` = descartado). CANAIS (03/11): nos cards Publicado/Destaques, Instagram (canal
 principal, sempre aceso) + YouTube Shorts e TikTok cinza até ele clicar o checkzinho — `r["canais"] = {"yt", "tt"}`. Colunas de largura fixa com rolagem horizontal (setas ‹ › e
 arrastar até a ponta do quadro).
-✦ DESTAQUES = publicado com resultado muito acima da média (campo `resultado`; 1º: V005 Epicteto, ~5×). Pesam MAIS na
+✦ DESTAQUES = publicado com resultado muito acima da média (campo `resultado`; V005 Epicteto ~5×; V021 e V022 desde
+10/12). Cada destaque pesa como ~3 publicados, NÃO absoluto (`roteirista.PESO_DESTAQUE`; padrões e camadas A/B/C/D em
+`roteiros/dna_destaques.md`, medidas vivas em `dna-destaques`; skill escrever-roteiro §0.1). Pesam MAIS na
 inteligência: o briefing de roteiros traz o roteiro inteiro + a receita de edição (`roteirista.destaques_block`) e o
 crivo de edição abre com eles (`crivo.destaque_resumo`, peso ★★★★★). Modelar princípios (hook visual, ritmo), nunca copiar.
 
